@@ -1,5 +1,5 @@
 // Shared state, helpers and business rules.
-import * as D from './data.js?v=20261113033626';
+import * as D from './data.js?v=20261118132527';
 
 export const S = {
   customers: [], actions: [], logs: [], files: [], sizes: [], layouts: [], quotes: [],
@@ -11,7 +11,7 @@ export const STAGES = [
   { k: 'new', label: 'New lead', short: 'New' },
   { k: 'intake', label: 'Intake', short: 'Intake' },
   { k: 'estimate', label: 'Estimate sent', short: 'Estimate' },
-  { k: 'design', label: 'Design ($250 paid)', short: 'Design' },
+  { k: 'design', label: 'Design', short: 'Design' },
   { k: 'quote', label: 'Quote sent', short: 'Quote' },
   { k: 'accepted', label: 'Accepted', short: 'Accepted' },
   { k: 'paid', label: 'Paid', short: 'Paid' },

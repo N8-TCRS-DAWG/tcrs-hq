@@ -1,6 +1,6 @@
 // Help & SOPs, and "Prices & partners" (what HQ learns from + settings).
-import * as D from './data.js?v=20261113033626';
-import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261113033626';
+import * as D from './data.js?v=20261118132527';
+import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261118132527';
 
 const FORMS = 'https://script.google.com/macros/s/AKfycby_jpUiOvp36ytos3qfvdOpeaG_xvmkWuZLqGlufbKH9vlwi36wJmW0ZbyqJmWY6iix/exec';
 export const STARTER_DOCS = [
@@ -21,7 +21,7 @@ export const STARTER_DOCS = [
 
 const FLOW = {
   new: 'Drop it in. Send the intake form.', intake: 'Get photos, sizes, finishes. Book a measure.', estimate: 'Ranges per option. No line items.',
-  design: '$250 paid. Measure, layout, revisions counted.', quote: 'Itemized, branded. Mark sent.', accepted: 'Deposit / PO. Learn prices.',
+  design: 'Measure, layout, revisions counted.', quote: 'Itemized, branded. Mark sent.', accepted: 'Deposit / PO. Learn prices.',
   ordered: 'Order placed. Set delivery + install dates.', installed: 'Punch list. Invoice.', paid: 'QuickBooks or Clover. Done.',
 };
 

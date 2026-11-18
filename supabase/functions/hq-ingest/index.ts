@@ -5,6 +5,9 @@
 // secret exists anywhere. Writes use the project's server key from the env.
 
 const ALLOWED_EMAILS = ["nathan@tcremodelingsupply.com"];
+// Suppliers who pay TCRS only for deliveries we run for them (J&K, usually ~$1,250). Not customer jobs:
+// kept on record as "ignored" so they never reach the review tray or any customer's paid total.
+const SUPPLIER_PAYERS = /\bj\s*&\s*k\b|jk[- ]?cabinetry/i;
 
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
@@ -82,7 +85,7 @@ Deno.serve(async (req) => {
 
   const customers = await db("customers?select=id,name,email,lost");
   const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-  const out = { received: msgs.length, applied: 0, review: 0, skipped: 0, duplicate: 0 };
+  const out = { received: msgs.length, applied: 0, review: 0, skipped: 0, duplicate: 0, supplier: 0 };
   const touched = new Set<string>();
 
   for (const m of msgs) {
@@ -94,6 +97,15 @@ Deno.serve(async (req) => {
     if (dup.length) {
       if (!dup[0].paid_date && day) await db(`payments?id=eq.${dup[0].id}`, { method: "PATCH", body: JSON.stringify({ paid_date: day }) });
       out.duplicate++; continue;
+    }
+
+    if (SUPPLIER_PAYERS.test(`${p.customer_name || ""} ${p.customer_email || ""}`)) {
+      await db("payments", { method: "POST", body: JSON.stringify({
+        source: "quickbooks", gmail_id: m.id, ext_id: p.ext_id, subject: String(m.subject || "").slice(0, 300),
+        customer_id: null, customer_name: p.customer_name, customer_email: p.customer_email, invoice_no: p.invoice_no,
+        amount: p.amount, paid_date: day, method: p.method, status: "ignored", match_note: "J&K delivery payment (not a customer job)",
+      }) });
+      out.supplier++; continue;
     }
 
     let match: any[] = [];
