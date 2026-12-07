@@ -1,13 +1,13 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207133824';
+import * as D from './data.js?v=20261207134024';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261207133824';
-import { openDrop } from './drop.js?v=20261207133824';
-import { renderLayout } from './layout.js?v=20261207133824';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207133824';
+} from './core.js?v=20261207134024';
+import { openDrop } from './drop.js?v=20261207134024';
+import { renderLayout } from './layout.js?v=20261207134024';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207134024';
 
 let curId = null;
 let tab = 'overview';
@@ -142,7 +142,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207133824'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207134024'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -341,7 +341,7 @@ function overview(el, c) {
       <section class="panel"><h3>Card color</h3>
         <p class="small muted" style="margin:4px 0">Automatic from whose move each open step is. Override only if the steps don't tell the story.</p>
         <div class="row"><select id="ovr"><option value="">Automatic</option><option value="red" ${c.status_override === 'red' ? 'selected' : ''}>Red: we need to act</option><option value="yellow" ${c.status_override === 'yellow' ? 'selected' : ''}>Yellow: waiting on partner</option><option value="green" ${c.status_override === 'green' ? 'selected' : ''}>Green: waiting on customer</option></select>
-        ${c.lost ? `<button class="btn" type="button" id="unlose">Reopen lead</button>` : `<button class="btn danger" type="button" id="lose">Mark lost…</button>`}${canWrite() ? `<button class="btn ghost danger-t" type="button" id="del" title="Delete for good: duplicates, junk, mis-read emails">Delete lead…</button>` : ''}</div>
+        ${c.lost ? `<button class="btn" type="button" id="unlose">Reopen lead</button>` : `${c.data?.cold ? `<button class="btn" type="button" id="cWarm" title="Put it back on the board">🔥 Warm up</button>` : `<button class="btn" type="button" id="cCold" title="Gone quiet but not lost: hide it in the 🧊 Cold column">🧊 Park as cold</button>`}<button class="btn danger" type="button" id="lose">Mark lost…</button>`}${canWrite() ? `<button class="btn ghost danger-t" type="button" id="del" title="Delete for good: duplicates, junk, mis-read emails">Delete lead…</button>` : ''}</div>
       </section>
     </div></div>`;
   wireFields(el, c);
@@ -360,6 +360,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207134024'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207134024'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -519,4 +521,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207133824';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207134024';

@@ -1,5 +1,5 @@
 // Shared state, helpers and business rules.
-import * as D from './data.js?v=20261207133824';
+import * as D from './data.js?v=20261207134024';
 
 export const S = {
   customers: [], actions: [], logs: [], files: [], sizes: [], layouts: [], quotes: [],
@@ -88,8 +88,11 @@ export const custLayouts = (cid) => S.layouts.filter((l) => l.customer_id === ci
 export const custQuote = (cid) => S.quotes.filter((q) => q.customer_id === cid).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0] || null;
 
 /* ───────── status color: whose move is it? ───────── */
+// Cold = parked: gone quiet but not confirmed lost. Hidden from the board columns and the counts.
+export const isCold = (c) => !c.lost && !!c.data?.cold;
 export function status(c) {
   if (c.lost) return { k: 'none', why: 'Lost' };
+  if (isCold(c)) return { k: 'none', why: 'Cold: parked, not lost' };
   if (c.status_override) return { k: c.status_override, why: 'Set by hand' };
   const open = openActions(c.id);
   const t = todayISO();

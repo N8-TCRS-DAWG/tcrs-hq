@@ -1,13 +1,13 @@
 // Board (kanban) and Race (glance / office TV).
-import * as D from './data.js?v=20261207133824';
-import { isPrePaid, S, STAGES, esc, $, $$, status, score, stageIdx, openActions, keyDates, revisionInfo, fmtDate, todayISO, daysBetween, money0, custQuote, quoteCalc, STATUS_TEXT, canWrite, referralLines, toast, settings, personName } from './core.js?v=20261207133824';
-import { moveStage } from './customer.js?v=20261207133824';
-import { openDrop } from './drop.js?v=20261207133824';
+import * as D from './data.js?v=20261207134024';
+import { isCold, patchCustomer, logEvent, isPrePaid, S, STAGES, esc, $, $$, status, score, stageIdx, openActions, keyDates, revisionInfo, fmtDate, todayISO, daysBetween, money0, custQuote, quoteCalc, STATUS_TEXT, canWrite, referralLines, toast, settings, personName } from './core.js?v=20261207134024';
+import { moveStage } from './customer.js?v=20261207134024';
+import { openDrop } from './drop.js?v=20261207134024';
 
-const F = { st: null, q: '', lost: false };
+const F = { st: null, q: '', lost: false, cold: false };
 // Only "Show lost" is remembered. Search and bubble filters reset on each visit so the board always opens full.
-try { F.lost = !!JSON.parse(localStorage.getItem('hq-board-filter') || '{}').lost; } catch {}
-const saveF = () => { try { localStorage.setItem('hq-board-filter', JSON.stringify({ lost: F.lost })); } catch {} };
+try { const f = JSON.parse(localStorage.getItem('hq-board-filter') || '{}'); F.lost = !!f.lost; F.cold = !!f.cold; } catch {}
+const saveF = () => { try { localStorage.setItem('hq-board-filter', JSON.stringify({ lost: F.lost, cold: F.cold })); } catch {} };
 let listOpen = false;
 
 const PROD_SHORT = { 'Cabinets': 'Cab', 'Countertops': 'Tops', 'Flooring': 'Floor', 'Appliances': 'Appl', 'Doors & trim': 'Doors', 'Garage doors': 'Garage', 'Sauna / plunge': 'Sauna', 'Furniture': 'Furn', 'Other': 'Other' };
@@ -21,11 +21,11 @@ export function value(c) {
 }
 export const received = (c) => Number(c.paid?.amount) || 0;
 
-function visible() {
+function visible(cold = false) {
   const q = F.q.trim().toLowerCase();
-  return S.customers.filter((c) => (F.lost ? true : !c.lost))
+  return S.customers.filter((c) => (cold ? isCold(c) : !isCold(c) && (F.lost ? true : !c.lost)))
     .filter((c) => !q || [c.name, c.city, c.address, c.phone, (c.phone || '').replace(/\D/g, ''), c.email, c.tldr, (c.products || []).join(' ')].join(' ').toLowerCase().includes(q))
-    .filter((c) => !F.st || (F.st === 'due' ? dueSteps(c).length > 0 : status(c).k === F.st));
+    .filter((c) => cold || !F.st || (F.st === 'due' ? dueSteps(c).length > 0 : status(c).k === F.st));
 }
 
 function card(c) {
@@ -38,18 +38,21 @@ function card(c) {
 
 export function renderBoard(v) {
   const list = visible();
+  const coldList = visible(true).sort((a, b) => (b.data.cold.at || '').localeCompare(a.data.cold.at || ''));
+  const nCold = S.customers.filter(isCold).length;
   const counts = { red: 0, yellow: 0, green: 0 };
   S.customers.filter((c) => !c.lost).forEach((c) => { const k = status(c).k; if (counts[k] != null) counts[k]++; });
-  const openVal = S.customers.filter((c) => !c.lost && isPrePaid(c)).reduce((a, c) => a + value(c), 0);
+  const openVal = S.customers.filter((c) => !c.lost && !isCold(c) && isPrePaid(c)).reduce((a, c) => a + value(c), 0);
   const collected = S.customers.filter((c) => !c.lost).reduce((a, c) => a + received(c), 0);
   const feesOwed = S.quotes.filter((q) => q.status === 'accepted').reduce((a, q) => a + referralLines(q).filter((l) => l.feeStatus !== 'received').length, 0);
 
   v.innerHTML = `
   <div class="strip">
-    <button type="button" class="stat st-due ${F.st === 'due' ? 'on' : ''}" data-st="due" title="Steps due today or late, any owner"><span class="dot"></span><b>${S.customers.filter((c) => !c.lost).reduce((a, c) => a + dueSteps(c).length, 0)}</b> Due today / late</button>
+    <button type="button" class="stat st-due ${F.st === 'due' ? 'on' : ''}" data-st="due" title="Steps due today or late, any owner"><span class="dot"></span><b>${S.customers.filter((c) => !c.lost && !isCold(c)).reduce((a, c) => a + dueSteps(c).length, 0)}</b> Due today / late</button>
     ${['red', 'yellow', 'green'].map((k) => `<button type="button" class="stat st-${k} ${F.st === k ? 'on' : ''}" data-st="${k}"><span class="dot"></span><b>${counts[k]}</b> ${STATUS_TEXT[k]}</button>`).join('')}
     <input type="search" id="bq" placeholder="Search name, city, product" value="${esc(F.q)}" aria-label="Search leads">
     <label class="small row" style="gap:4px"><input type="checkbox" id="blost" ${F.lost ? 'checked' : ''}> Show lost</label>
+    <button type="button" class="btn sm ${F.cold ? 'on' : ''}" id="bcold" aria-pressed="${F.cold}" title="Leads that went quiet but aren't lost. Drag a card here to park it; drag it back to a stage to warm it up.">🧊 Cold${nCold ? ` (${nCold})` : ''}</button>
     <span class="grow"></span>
     ${S.payments.filter((p) => p.status === 'review').length && canWrite() ? `<button class="btn" type="button" id="payTray" style="border-color:var(--amber);background:var(--amber-bg)">💳 ${S.payments.filter((p) => p.status === 'review').length} QuickBooks payment${S.payments.filter((p) => p.status === 'review').length > 1 ? 's' : ''} to match</button>` : ''}
     <span class="small muted">Open pipeline <b class="num">${money0(openVal)}</b> · Collected <b class="num" style="color:var(--green)">${money0(collected)}</b>${feesOwed ? ` · <b>${feesOwed}</b> referral fee${feesOwed > 1 ? 's' : ''} to collect` : ''}</span>
@@ -57,7 +60,11 @@ export function renderBoard(v) {
   </div>
   ${F.st ? focusPanel(F.st) : ''}
   <details class="legend"><summary>How this board works</summary>Card color = whose move it is. The dark badge is the lead score (0–100). Drag a card to another column, or open it and click a stage. Shortcuts: <kbd>D</kbd> Drop · <kbd>N</kbd> new lead · <kbd>/</kbd> search · drag files or paste anywhere.</details>
-  <div class="board-wrap"><div class="board" style="grid-template-columns:${STAGES.map((s) => list.some((c) => (c.stage || 'new') === s.k) ? 'minmax(0, 1.5fr)' : 'minmax(0, 0.55fr)').join(' ')}">
+  <div class="board-wrap"><div class="board" style="grid-template-columns:${F.cold ? 'minmax(0, 1.2fr) ' : ''}${STAGES.map((s) => list.some((c) => (c.stage || 'new') === s.k) ? 'minmax(0, 1.5fr)' : 'minmax(0, 0.55fr)').join(' ')}">
+    ${F.cold ? `<section class="col cold" data-stage="__cold" aria-label="Cold leads">
+        <div class="col-h"><h3>🧊 Cold</h3><span class="num">${coldList.length}</span></div>
+        ${coldList.map((c) => card(c).replace('<span class="score"', `<span class="small muted" title="Parked ${esc(fmtDate(c.data.cold.at.slice(0, 10)))}">${daysBetween(c.data.cold.at.slice(0, 10), todayISO())}d</span><span class="score"`)).join('') || '<div class="none">Drag quiet leads here</div>'}
+      </section>` : ''}
     ${STAGES.map((s, i) => {
       const cs = list.filter((c) => (c.stage || 'new') === s.k).sort(sortCards);
       const sum = cs.reduce((a, c) => a + value(c), 0);
@@ -79,6 +86,7 @@ export function renderBoard(v) {
   const bq = $('#bq', v);
   bq.oninput = () => { F.q = bq.value; clearTimeout(bq._t); bq._t = setTimeout(() => { renderBoard(v); const x = $('#bq'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 200); };
   $('#blost', v).onchange = (e) => { F.lost = e.target.checked; saveF(); renderBoard(v); };
+  $('#bcold', v).onclick = () => { F.cold = !F.cold; saveF(); renderBoard(v); };
   $('#newLead', v)?.addEventListener('click', () => openDrop({ manual: true }));
   $('#payTray', v)?.addEventListener('click', openPayTray);
   $$('.card', v).forEach((el) => {
@@ -95,7 +103,10 @@ export function renderBoard(v) {
       if (hasFiles(e)) return;
       e.preventDefault(); col.classList.remove('over');
       const c = S.customers.find((x) => x.id === e.dataTransfer.getData('text/plain'));
-      if (c && c.stage !== col.dataset.stage) moveStage(c, col.dataset.stage);
+      if (!c) return;
+      if (col.dataset.stage === '__cold') { if (!isCold(c)) setCold(c, true).then(() => renderBoard(v)); return; }
+      if (isCold(c)) setCold(c, false).then(() => (c.stage !== col.dataset.stage ? moveStage(c, col.dataset.stage) : renderBoard(v)));
+      else if (c.stage !== col.dataset.stage) moveStage(c, col.dataset.stage);
     };
   });
 }
@@ -159,7 +170,7 @@ const LABEL = { ...STATUS_TEXT, due: 'Due today / late' };
 const COURT = { us: 'Our court', customer: "Customer's court", supplier: "Supplier's court", contractor: "Contractor's court" };
 function focusPanel(k) {
   const t = todayISO();
-  const leads = S.customers.filter((c) => !c.lost && (k === 'due' ? dueSteps(c).length : status(c).k === k));
+  const leads = S.customers.filter((c) => !c.lost && !isCold(c) && (k === 'due' ? dueSteps(c).length : status(c).k === k));
   const rows = [];
   leads.forEach((c) => {
     const st = status(c);
@@ -365,3 +376,13 @@ export function fitView(v) {
 }
 let fitT;
 window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { const w = document.querySelector('.board-wrap, .race-wrap'); if (w) fitView(w.parentElement); }, 150); });
+
+// Park a lead as cold (not lost) or warm it back up. Kept in data.cold so no schema change.
+export async function setCold(c, on) {
+  const data = { ...(c.data || {}) };
+  if (on) data.cold = { at: new Date().toISOString(), stage: c.stage };
+  else delete data.cold;
+  await patchCustomer(c, { data });
+  logEvent(c.id, 'system', on ? '🧊 Parked as cold (not lost)' : '🔥 Warmed up from cold').catch(() => {});
+  toast(on ? `${c.name} parked as cold. Find it under 🧊 Cold.` : `${c.name} is back on the board.`);
+}
