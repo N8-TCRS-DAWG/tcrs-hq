@@ -1,10 +1,10 @@
 // Quick estimate: a rough COST + PRICE range from a few key dimensions, meant to go back to a new lead
 // within 5–20 minutes. Fills the lead's Estimate (same PDF / "mark sent" flow as the Estimate → Quote tab).
 // COST = what TCRS pays. PRICE = what the customer pays. Rates live in settings.main.quickRates (editable here).
-import * as D from './data.js?v=20261207151307';
-import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207151307';
-import { modal } from './customer.js?v=20261207151307';
-import { ensureQuote, openDoc } from './quote.js?v=20261207151307';
+import * as D from './data.js?v=20261207151538';
+import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange, parseLen } from './core.js?v=20261207151538';
+import { modal } from './customer.js?v=20261207151538';
+import { ensureQuote, openDoc } from './quote.js?v=20261207151538';
 
 /* Defaults. "src" says where each number came from so nobody mistakes a placeholder for a real price. */
 export const QR_DEFAULT = {
@@ -35,16 +35,7 @@ const deep = (a, b) => { const o = structuredClone(a); for (const k in b || {}) 
 export const rates = () => deep(QR_DEFAULT, S.settings.find((r) => r.id === 'main')?.data?.quickRates || {});
 
 /* ft-in parser: 12, 12.5, 12' 6", 12'6, 150" , 12-6 → inches */
-export function inches(v) {
-  const s = String(v ?? '').trim().toLowerCase();
-  if (!s) return 0;
-  let m = s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet)?\s*[- ]?\s*(\d+(?:\.\d+)?)\s*(?:"|in)?$/);
-  if (m && /'|ft|feet|-|\s/.test(s)) return +m[1] * 12 + +m[2];
-  m = s.match(/^(\d+(?:\.\d+)?)\s*("|in|inch|inches)$/);
-  if (m) return +m[1];
-  m = s.match(/^(\d+(?:\.\d+)?)\s*('|ft|feet)?$/);
-  return m ? +m[1] * 12 : 0;
-}
+export const inches = (v) => parseLen(v, 'ft');   // any unit: 8', 8 ft, eight feet, 96", 8-6, 97 1/4", 2.4 m…
 const ftin = (i) => `${Math.floor(i / 12)}' ${Math.round(i % 12)}"`;
 const ceil100 = (v) => Math.ceil(v / 100) * 100, floor100 = (v) => Math.floor(v / 100) * 100;
 
@@ -147,16 +138,16 @@ export function openQuick(c) {
       });
       const pct = R.range;
       const { lo, hi } = estRange(price, cost, R.range, R.floorMk);
-      const wall = (arr, key, ph) => arr.map((w, i) => `<span class="qk-w"><span class="qk-l">${String.fromCharCode(65 + i)}</span><input type="text" data-arr="${key}" data-i="${i}" value="${esc(w)}" placeholder="${ph}" inputmode="decimal">${arr.length > 1 ? `<button type="button" class="x sm" data-del="${key}" data-i="${i}" aria-label="Remove">×</button>` : ''}</span>`).join('');
+      const wall = (arr, key, ph) => arr.map((w, i) => `<span class="qk-w"><span class="qk-l">${String.fromCharCode(65 + i)}</span><input type="text" data-arr="${key}" data-i="${i}" value="${esc(w)}" placeholder="${ph}">${arr.length > 1 ? `<button type="button" class="x sm" data-del="${key}" data-i="${i}" aria-label="Remove">×</button>` : ''}</span>`).join('');
       body.innerHTML = `
       <div class="qk-prods">${PRODS.map(([l, k]) => `<label class="chip pick ${x.on[k] ? 'on' : ''}"><input type="checkbox" data-on="${k}" ${x.on[k] ? 'checked' : ''}> ${l}</label>`).join('')}
-        <span class="small muted">Type sizes like 12, 12'6", 150" or 12-6. Plain numbers are feet. A shallow counter: 97" x 19".</span></div>
+        <span class="small muted">Type sizes any way: 12', 12 ft, twelve feet, 150", 12'6", 12-6, 97 1/4", 3.6 m. Plain numbers are feet (over 40 = inches). A shallow counter: 97" x 19".</span></div>
       ${x.on.cab ? `<fieldset class="qk-sec"><legend>Cabinets</legend>
         <div class="qk-row"><label>Line <select data-k="cab.line">${Object.keys(R.cab.lines).map((l) => `<option ${x.cab.line === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           <label>Ceiling <select data-k="cab.ceiling">${[8, 9, 10].map((h) => `<option value="${h}" ${+x.cab.ceiling === h ? 'selected' : ''}>${h} ft</option>`).join('')}</select></label>
           <label class="qk-ck"><input type="checkbox" data-k="cab.uppers" ${x.cab.uppers ? 'checked' : ''}> Upper cabinets</label></div>
         <div class="qk-row"><span class="qk-lab">Wall widths</span>${wall(x.cab.walls, 'cab.walls', 'ft')}<button class="btn sm" type="button" data-add="cab.walls">+ wall</button></div>
-        <div class="qk-row"><label>Island length <input type="text" data-k="cab.island" value="${esc(x.cab.island)}" placeholder="ft" inputmode="decimal" class="qk-n"></label>
+        <div class="qk-row"><label>Island length <input type="text" data-k="cab.island" value="${esc(x.cab.island)}" placeholder="ft" class="qk-n"></label>
           <label>Tall pantries <input type="number" min="0" data-k="cab.pantries" value="${esc(x.cab.pantries)}" class="qk-n"></label>
           <label>Window (no uppers) <input type="text" data-k="cab.window" value="${esc(x.cab.window)}" placeholder="ft" class="qk-n"></label></div>
         <div class="qk-row">Openings: ${[['fridge', 'Fridge 36"'], ['range', 'Range 30"'], ['dw', 'Dishwasher 24"']].map(([k, l]) => `<label class="qk-ck"><input type="checkbox" data-k="cab.${k}" ${x.cab[k] ? 'checked' : ''}> ${l}</label>`).join('')}
@@ -274,7 +265,7 @@ async function fillFromFiles(c, x) {
   const sizes = S.sizes.filter((s) => s.customer_id === c.id).map((s) => `- ${s.what}: ${s.value ?? '?'} ${s.unit || ''}`).join('\n');
   const notes = S.logs.filter((l) => l.customer_id === c.id && /note|text|email|call/.test(l.kind)).slice(-8).map((l) => `- ${l.summary}`).join('\n');
   const content = [{ type: 'text', text: `Lead: ${c.name}. Products asked for: ${(c.products || []).join(', ') || 'unknown'}.\nSummary: ${c.tldr || '-'}\nSaved sizes:\n${sizes || '(none)'}\nRecent notes:\n${notes || '(none)'}` }];
-  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207151307');
+  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207151538');
   for (const f of srcFiles(c)) {
     const blob = await D.fileBlob(f.path); if (!blob) continue;
     content.push({ type: 'text', text: `File: ${f.name} (${f.ftype})` });

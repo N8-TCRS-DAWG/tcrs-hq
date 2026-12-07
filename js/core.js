@@ -1,5 +1,5 @@
 // Shared state, helpers and business rules.
-import * as D from './data.js?v=20261207151307';
+import * as D from './data.js?v=20261207151538';
 
 export const S = {
   customers: [], actions: [], logs: [], files: [], sizes: [], layouts: [], quotes: [],
@@ -294,3 +294,51 @@ export async function patchCustomer(c, patch) {
   pendingSaves.add(p);
   try { return await p; } finally { pendingSaves.delete(p); }
 }
+
+/* ───────── lengths: read whatever people type ─────────
+   parseLen("8'") = parseLen("8 ft.") = parseLen("eight feet") = parseLen('96"') = 96 (inches).
+   Also: 8' 6", 8 ft 6 in, 8-6, 8.5', 97 1/4", 97¼", 97-1/4 in, 2.4 m, 245 cm, 2440 mm, 3 yd, "eight and a half feet".
+   Plain numbers use `def` ('ft' or 'in'). Returns inches (0 if nothing readable). */
+const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const FRAC = { '¼': ' 1/4', '½': ' 1/2', '¾': ' 3/4', '⅛': ' 1/8', '⅜': ' 3/8', '⅝': ' 5/8', '⅞': ' 7/8', '⅓': ' 1/3', '⅔': ' 2/3' };
+function wordsToNum(s) {
+  // "one hundred twenty six" → "126", "eight and a half" → "8.5", "a quarter" → ".25"
+  return s.replace(/\b(?:(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)[\s-]*)+(?:and\s+(?:a\s+)?(?:half|quarter))?/g, (m) => {
+    let total = 0, cur = 0;
+    for (const w of m.toLowerCase().split(/[\s-]+/)) {
+      if (w in NUMW) cur += NUMW[w]; else if (w === 'hundred') cur = (cur || 1) * 100;
+    }
+    total += cur;
+    if (/half/.test(m)) total += 0.5; else if (/quarter/.test(m)) total += 0.25;
+    return ` ${total} `;
+  }).replace(/\ba half\b/g, ' 0.5 ').replace(/\ba quarter\b/g, ' 0.25 ');
+}
+function normLen(v) {
+  let s = String(v ?? '').toLowerCase().trim();
+  s = s.replace(/[¼½¾⅛⅜⅝⅞⅓⅔]/g, (c) => FRAC[c]).replace(/[’‘′`]/g, "'").replace(/[”“″]|''/g, '"');
+  return wordsToNum(s);
+}
+export function parseLen(v, def = 'ft') {
+  if (typeof v === 'number') return def === 'ft' && v <= 40 ? v * 12 : v;
+  let s = normLen(v);
+  if (!s.trim()) return 0;
+  // a lone plain number over 40 in a feet box is really inches (nobody has a 96-ft kitchen wall)
+  if (def === 'ft' && /^\s*\d*\.?\d+\s*$/.test(s) && parseFloat(s) > 40) def = 'in';
+  s = s.replace(/(\d+)\s*[- ]\s*(\d+)\s*\/\s*(\d+)/g, (_, a, b, c) => String(+a + b / c))   // 97 1/4, 97-1/4
+       .replace(/(\d+)\s*\/\s*(\d+)/g, (_, b, c) => String(b / c));                         // 1/4
+  const re = /(\d*\.?\d+)\s*(feet|foot|ft|'|inches|inch|ins|in|"|millimeters?|mm|centimeters?|cm|meters?|metres?|m|yards?|yds?)?\.?/g;
+  const U = { ft: 12, in: 1, mm: 1 / 25.4, cm: 1 / 2.54, m: 39.3701, yd: 36 };
+  const unitOf = (u) => !u ? null : /^(feet|foot|ft|')$/.test(u) ? 'ft' : /^(inches|inch|ins|in|")$/.test(u) ? 'in' : /^(millimeters?|mm)$/.test(u) ? 'mm' : /^(centimeters?|cm)$/.test(u) ? 'cm' : /^(meters?|metres?|m)$/.test(u) ? 'm' : 'yd';
+  let total = 0, prev = null, m;
+  while ((m = re.exec(s))) {
+    const num = parseFloat(m[1]); if (isNaN(num)) continue;
+    let u = unitOf(m[2]);
+    if (!u) u = prev === 'ft' ? 'in' : prev === 'm' ? 'cm' : def;   // 8' 6 → 6 inches; 8-6 → 8 ft 6 in
+    if (!m[2] && prev == null && /^\s*\d+\s*-\s*\d+\s*$/.test(s)) u = 'ft';   // 8-6 = 8 ft 6 in
+    total += num * U[u];
+    prev = u;
+  }
+  return Math.round(total * 1000) / 1000;
+}
+// Same, but tells you whether the text named a unit (for sizes typed with a unit).
+export const hasUnit = (v) => /\d\s*(feet|foot|ft|'|inches|inch|ins?\b|"|mm|cm|m\b|meters?|metres?|yards?|yds?)/.test(normLen(v));

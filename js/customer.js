@@ -1,13 +1,14 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207151307';
+import * as D from './data.js?v=20261207151538';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261207151307';
-import { openDrop } from './drop.js?v=20261207151307';
-import { renderLayout } from './layout.js?v=20261207151307';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207151307';
+  parseLen, hasUnit,
+} from './core.js?v=20261207151538';
+import { openDrop } from './drop.js?v=20261207151538';
+import { renderLayout } from './layout.js?v=20261207151538';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207151538';
 
 let curId = null;
 let tab = 'overview';
@@ -142,7 +143,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207151307'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207151538'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -362,8 +363,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151307'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151307'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151538'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151538'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -415,8 +416,8 @@ function filesTab(el, c) {
   <section class="panel" style="margin-top:14px"><div class="row"><h3 class="grow">Sizes &amp; measurements</h3></div>
     <p class="small muted" style="margin:4px 0 8px">From drops, the layout grid, or typed here. These feed the estimate.</p>
     <div class="tbl-wrap"><table class="simple"><thead><tr><th>What</th><th>Value</th><th>Unit</th><th>Source</th><th></th></tr></thead><tbody>
-    ${sizes.map((s) => `<tr data-sid="${s.id}"><td><input type="text" data-s="what" value="${esc(s.what)}"></td><td><input type="text" data-s="value" value="${esc(s.value ?? '')}" inputmode="decimal" style="width:90px"></td><td><input type="text" data-s="unit" value="${esc(s.unit || '')}" style="width:60px"></td><td class="small muted">${esc(s.source || '')}</td><td><button class="btn ghost sm" type="button" data-sdel aria-label="Delete">×</button></td></tr>`).join('')}
-    ${canWrite() ? `<tr><td><input type="text" id="nsW" placeholder="e.g. Kitchen wall A"></td><td><input type="text" id="nsV" placeholder="162" inputmode="decimal" style="width:90px"></td><td><select id="nsU"><option>in</option><option>ft</option><option>lf</option><option>sf</option><option>ea</option></select></td><td class="small muted">tape</td><td><button class="btn sm" type="button" id="nsAdd">Add</button></td></tr>` : ''}
+    ${sizes.map((s) => `<tr data-sid="${s.id}"><td><input type="text" data-s="what" value="${esc(s.what)}"></td><td><input type="text" data-s="value" value="${esc(s.value ?? '')}" style="width:90px"></td><td><input type="text" data-s="unit" value="${esc(s.unit || '')}" style="width:60px"></td><td class="small muted">${esc(s.source || '')}</td><td><button class="btn ghost sm" type="button" data-sdel aria-label="Delete">×</button></td></tr>`).join('')}
+    ${canWrite() ? `<tr><td><input type="text" id="nsW" placeholder="e.g. Kitchen wall A"></td><td><input type="text" id="nsV" placeholder="13 ft 6 in" style="width:90px"></td><td><select id="nsU"><option>in</option><option>ft</option><option>lf</option><option>sf</option><option>ea</option></select></td><td class="small muted">tape</td><td><button class="btn sm" type="button" id="nsAdd">Add</button></td></tr>` : ''}
     </tbody></table></div>
   </section>`;
   $('#fAdd', el)?.addEventListener('click', () => openDrop({ customerId: c.id }));
@@ -433,13 +434,22 @@ function filesTab(el, c) {
     await D.update('files', f.id, { ftype: s.value, version: v });
   }));
   $$('[data-sid]', el).forEach((tr) => {
-    $$('[data-s]', tr).forEach((inp) => (inp.onchange = () => D.update('sizes', tr.dataset.sid, { [inp.dataset.s]: inp.dataset.s === 'value' ? n(inp.value) : inp.value })));
+    $$('[data-s]', tr).forEach((inp) => (inp.onchange = () => D.update('sizes', tr.dataset.sid, inp.dataset.s === 'value' ? sizeVal(inp.value, $('[data-s="unit"]', tr).value) : { [inp.dataset.s]: inp.value })));
     $('[data-sdel]', tr).onclick = () => D.remove('sizes', tr.dataset.sid);
   });
   $('#nsAdd', el)?.addEventListener('click', async () => {
     const what = $('#nsW', el).value.trim(); if (!what) return toast('Name the measurement first.');
-    await D.insert('sizes', { customer_id: c.id, what, value: n($('#nsV', el).value), unit: $('#nsU', el).value, source: 'tape' });
+    await D.insert('sizes', { customer_id: c.id, what, ...sizeVal($('#nsV', el).value, $('#nsU', el).value), source: 'tape' });
   });
+}
+
+// A size typed with a unit ("8 ft", "eight feet", "96\"", "8'6") is converted to the row's unit (in or ft).
+function sizeVal(text, unit) {
+  if (!hasUnit(text) && !/[a-z]/i.test(String(text).replace(/\b(sf|sq|lf|ea)\b/gi, ''))) return { value: n(text) };
+  if (/^(sf|ea)$/.test(unit) || /\b(sf|sq)/i.test(text)) return { value: n(text) };
+  const i = parseLen(text, unit === 'ft' || unit === 'lf' ? 'ft' : 'in');
+  if (!i) return { value: n(text) };
+  return unit === 'ft' || unit === 'lf' ? { value: Math.round((i / 12) * 1000) / 1000 } : { value: i, unit: 'in' };
 }
 
 /* ───────── Money & dates ───────── */
@@ -523,4 +533,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207151307';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207151538';

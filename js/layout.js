@@ -1,9 +1,9 @@
 // Layout grid: quick plan view (bird's eye) + wall-by-wall elevations.
 // Units are inches. Walls run in order; items sit flush on a wall's room side.
-import * as D from './data.js?v=20261207151307';
-import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO } from './core.js?v=20261207151307';
-import { bumpRevision } from './customer.js?v=20261207151307';
-import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207151307';
+import * as D from './data.js?v=20261207151538';
+import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO, parseLen } from './core.js?v=20261207151538';
+import { bumpRevision } from './customer.js?v=20261207151538';
+import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207151538';
 
 const TYPES = {
   base: { label: 'Base cabinet', d: 24, h: 34.5, z: 0, fill: '#E3C9A0', stroke: '#8E6A3A' },
@@ -171,7 +171,7 @@ function drawUI() {
     </div>
     ${ro ? '' : `<div class="panel row small">
       <span class="lbl">Quick walls</span>
-      <input type="text" id="qw" placeholder='Lengths in inches, e.g. 162, 78, 87' style="min-width:220px" class="grow">
+      <input type="text" id="qw" placeholder='Wall lengths, e.g. 162, 78, 87 or 13&#39;6&quot;, 6.5 ft' style="min-width:220px" class="grow">
       <label class="row" style="gap:4px"><input type="checkbox" id="qwClose"> close the room</label>
       <button class="btn sm" type="button" id="qwGo">Draw</button>
       <span class="muted">or room</span><input type="text" id="qrW" placeholder="W" style="width:56px"> × <input type="text" id="qrD" placeholder="D" style="width:56px"><button class="btn sm" type="button" id="qrGo">Room</button>
@@ -251,16 +251,19 @@ function wireUI() {
   $('#lUndo', el)?.addEventListener('click', () => { const s = E.undo.pop(); if (s) { E.plan = JSON.parse(s); E.sel = null; drawUI(); } });
   $('#lFit', el)?.addEventListener('click', () => { E.vb = null; drawUI(); });
   $('#lPng', el)?.addEventListener('click', exportPng);
-  $('#ceil', el)?.addEventListener('change', (e) => { pushUndo(); E.plan.ceiling = n(e.target.value) || 96; drawUI(); });
+  $('#ceil', el)?.addEventListener('change', (e) => { pushUndo(); E.plan.ceiling = (() => { const t = e.target.value, v = parseLen(t, 'in'); return v && v < 15 && !/"|in/i.test(t) ? v * 12 : v || 96; })(); drawUI(); });
   $('#qwGo', el)?.addEventListener('click', () => {
-    const ls = ($('#qw', el).value.match(/[\d.]+/g) || []).map(Number).filter((v) => v > 0);
-    if (!ls.length) return toast('Type wall lengths in inches, e.g. 162, 78, 87');
+    const raw = $('#qw', el).value;
+    // commas/semicolons split walls; a bare "162 78 87" (no units) splits on spaces
+    const parts = /[,;\n]/.test(raw) ? raw.split(/[,;\n]+/) : /[a-z'"’”]/i.test(raw) ? [raw] : raw.trim().split(/\s+/);
+    const ls = parts.map((p) => parseLen(p, 'in')).filter((v) => v > 0);
+    if (!ls.length) return toast('Type wall lengths, e.g. 162, 78, 87 or 13\'6", 6.5 ft, 87 in');
     if (E.plan.walls.length && !confirmReplace()) return;
     pushUndo(); E.plan.walls = wallsFromLengths(ls, $('#qwClose', el).checked); E.plan.items = []; autoFlip(E.plan); E.vb = null; E.sel = null; drawUI();
   });
   $('#qrGo', el)?.addEventListener('click', () => {
-    const W = n($('#qrW', el).value), Dd = n($('#qrD', el).value);
-    if (!W || !Dd) return toast('Type the room width and depth in inches.');
+    const W = parseLen($('#qrW', el).value, 'in'), Dd = parseLen($('#qrD', el).value, 'in');
+    if (!W || !Dd) return toast('Type the room width and depth (any unit: 12 ft, 144", 12\'6").');
     if (E.plan.walls.length && !confirmReplace()) return;
     pushUndo(); E.plan.walls = wallsFromLengths([W, Dd, W, Dd], false); E.plan.items = []; autoFlip(E.plan); E.vb = null; E.sel = null; drawUI();
   });
@@ -494,7 +497,7 @@ const onFile = () => S.files.filter((f) => f.customer_id === E.c.id && /^(image\
   .sort((a, b) => (/Layout/.test(b.ftype) - /Layout/.test(a.ftype)) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 2);
 async function readLayoutFile(file, saved = null) {
   const { c } = E;
-  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207151307');
+  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207151538');
   const box = modalBox('<h2>Reading the layout…</h2>', '<div class="thinking"><span class="spin"></span>Claude is reading ' + esc(file.name) + '. Large PDFs take up to a minute.</div>');
   try {
     // keep the original file on the customer (unless it's already in Files)
