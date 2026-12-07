@@ -1,10 +1,10 @@
 // Quick estimate: a rough COST + PRICE range from a few key dimensions, meant to go back to a new lead
 // within 5–20 minutes. Fills the lead's Estimate (same PDF / "mark sent" flow as the Estimate → Quote tab).
 // COST = what TCRS pays. PRICE = what the customer pays. Rates live in settings.main.quickRates (editable here).
-import * as D from './data.js?v=20261207135348';
-import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207135348';
-import { modal } from './customer.js?v=20261207135348';
-import { ensureQuote, openDoc } from './quote.js?v=20261207135348';
+import * as D from './data.js?v=20261207150114';
+import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207150114';
+import { modal } from './customer.js?v=20261207150114';
+import { ensureQuote, openDoc } from './quote.js?v=20261207150114';
 
 /* Defaults. "src" says where each number came from so nobody mistakes a placeholder for a real price. */
 export const QR_DEFAULT = {
@@ -89,9 +89,11 @@ export function calcFloor(x, R) {
 export function calcTop(x, R) {
   const r = R.ctop;
   const depth = inches(x.depth) || r.depth;
-  const runs = (x.runs || []).reduce((a, w) => a + inches(w), 0);
+  // A run is a length ("10'6", 126") or length x depth ("97.25\" x 25.125\"") when that run isn't standard depth.
+  const pieces = (x.runs || []).map((w) => { const [a, b] = String(w || '').split(/\s*[x×*]\s*/i); return { len: inches(a), dep: inches(b) || depth }; });
+  const runs = pieces.reduce((a, p) => a + p.len, 0);
   const corners = n(x.corners) || 0;
-  const perim = (runs * depth - corners * depth * depth) / 144;
+  const perim = (pieces.reduce((a, p) => a + p.len * p.dep, 0) - corners * depth * depth) / 144;
   const island = (inches(x.islandL) * inches(x.islandW)) / 144;
   const top = Math.max(0, perim + island);
   const splash = x.splash ? (runs * r.splash) / 144 : 0;
@@ -146,7 +148,7 @@ export function openQuick(c) {
       const wall = (arr, key, ph) => arr.map((w, i) => `<span class="qk-w"><span class="qk-l">${String.fromCharCode(65 + i)}</span><input type="text" data-arr="${key}" data-i="${i}" value="${esc(w)}" placeholder="${ph}" inputmode="decimal">${arr.length > 1 ? `<button type="button" class="x sm" data-del="${key}" data-i="${i}" aria-label="Remove">×</button>` : ''}</span>`).join('');
       body.innerHTML = `
       <div class="qk-prods">${PRODS.map(([l, k]) => `<label class="chip pick ${x.on[k] ? 'on' : ''}"><input type="checkbox" data-on="${k}" ${x.on[k] ? 'checked' : ''}> ${l}</label>`).join('')}
-        <span class="small muted">Type sizes like 12, 12'6", 150" or 12-6. Plain numbers are feet.</span></div>
+        <span class="small muted">Type sizes like 12, 12'6", 150" or 12-6. Plain numbers are feet. A shallow counter: 97" x 19".</span></div>
       ${x.on.cab ? `<fieldset class="qk-sec"><legend>Cabinets</legend>
         <div class="qk-row"><label>Line <select data-k="cab.line">${Object.keys(R.cab.lines).map((l) => `<option ${x.cab.line === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           <label>Ceiling <select data-k="cab.ceiling">${[8, 9, 10].map((h) => `<option value="${h}" ${+x.cab.ceiling === h ? 'selected' : ''}>${h} ft</option>`).join('')}</select></label>
@@ -190,7 +192,7 @@ export function openQuick(c) {
       </div>
       <div class="row"><button class="btn primary" type="button" id="qkGo" ${price ? '' : 'disabled'}>Make estimate PDF</button>
         <button class="btn" type="button" id="qkMail" ${price ? '' : 'disabled'}>Copy reply email</button>
-        <button class="btn ghost" type="button" id="qkRates">Rates…</button><span class="small muted" id="qkMsg"></span></div>`;
+        <button class="btn ghost" type="button" id="qkRates">Rates…</button>${hasSource(c) ? '<button class="btn ghost" type="button" id="qkFill" title="Claude reads the saved sizes, photos and layouts and fills in the boxes">✨ Fill from files + sizes</button>' : ''}<span class="small muted" id="qkMsg">${esc(fillNote)}</span></div>`;
       wire(R, { lo, hi, price, cost, res, pct });
     };
     const set = (path, v) => { const [a, b] = path.split('.'); x[a][b] = v; };
@@ -210,6 +212,8 @@ export function openQuick(c) {
       mk.oninput = () => { $('#qkMkV', body).textContent = mk.value + '%'; };
       mk.onchange = () => { x.markup = +mk.value; render(); };
       $('#qkRates', body).onclick = () => openRates(render);
+      const fb = $('#qkFill', body);
+      if (fb) fb.onclick = () => runFill();
       $('#qkMail', body).onclick = async () => {
         const txt = replyText(c, x, tot);
         try { await navigator.clipboard.writeText(txt); $('#qkMsg', body).textContent = 'Reply copied. Paste it into Gmail.'; } catch { $('#qkMsg', body).textContent = 'Copy blocked; select the text below.'; body.insertAdjacentHTML('beforeend', `<textarea rows="10" style="width:100%">${esc(txt)}</textarea>`); }
@@ -219,8 +223,56 @@ export function openQuick(c) {
         try { const q = await writeEstimate(c, x, tot, R); close(); openDoc(q, c); } catch (e) { $('#qkMsg', body).textContent = 'Failed: ' + e.message; $('#qkGo', body).disabled = false; }
       };
     };
+    let fillNote = '';
+    const runFill = async () => {
+      fillNote = '✨ Reading sizes, photos and layouts…'; render();
+      try { fillNote = await fillFromFiles(c, x); }
+      catch (e) { fillNote = 'Could not read the files: ' + e.message + '. Type the sizes in.'; }
+      render();
+    };
     render();
+    if (!c.data?.quickEst && isBlank(x) && hasSource(c)) runFill();   // first open: fill itself in
   }, false);
+}
+
+/* ───────── ✨ fill the boxes from saved sizes + uploaded photos/layouts ───────── */
+const isBlank = (x) => !x.cab.walls.some((w) => inches(w)) && !x.top.runs.some((w) => inches(String(w).split(/[x×*]/i)[0])) && !x.floor.rooms.some((r) => inches(r.l));
+const srcFiles = (c) => S.files.filter((f) => f.customer_id === c.id && /^(image\/|application\/pdf)/.test(f.mime || '') && (f.size || 0) < 15e6)
+  .sort((a, b) => (/Layout|Rendering/.test(b.ftype) - /Layout|Rendering/.test(a.ftype)) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 4);
+const hasSource = (c) => S.sizes.some((s) => s.customer_id === c.id) || srcFiles(c).length > 0;
+const FILL_SYS = `You turn a remodeling lead's measurements, photos and hand sketches into inputs for a ROUGH estimate (Twin Cities Remodeling Supply: cabinets, countertops, flooring).
+Return ONLY JSON:
+{"products":["Countertops"|"Cabinets"|"Flooring"],
+ "top":{"runs":["97.25\" x 25.125\""],"corners":0,"islandL":"","islandW":"","sinks":1,"splash":true},
+ "cab":{"walls":["12'"],"ceiling":8,"island":""},
+ "floor":{"rooms":[{"l":"12'","w":"10'"}]},
+ "notes":"one short line: what you read and any assumption"}
+Rules:
+- Use only sizes that are written on the sketch, in the saved sizes or in the notes. Never guess a size you can't see. Leave unknown parts empty.
+- Always write units: inches as 97.25" , feet as 12' or 12'6".
+- Countertop runs: one entry per separate counter piece. Add " x <depth>" when that piece's depth is known (e.g. "24.25\" x 19.625\""). Do not double-count: if an overall length and its parts are both given, use the parts. corners = number of L-corners where two runs overlap (0 if pieces are separate). sinks = sink cutouts shown.
+- Cabinets: wall lengths that get cabinets. Flooring: room length x width.
+- products = only the ones the lead asked for or the files show.`;
+async function fillFromFiles(c, x) {
+  const sizes = S.sizes.filter((s) => s.customer_id === c.id).map((s) => `- ${s.what}: ${s.value ?? '?'} ${s.unit || ''}`).join('\n');
+  const notes = S.logs.filter((l) => l.customer_id === c.id && /note|text|email|call/.test(l.kind)).slice(-8).map((l) => `- ${l.summary}`).join('\n');
+  const content = [{ type: 'text', text: `Lead: ${c.name}. Products asked for: ${(c.products || []).join(', ') || 'unknown'}.\nSummary: ${c.tldr || '-'}\nSaved sizes:\n${sizes || '(none)'}\nRecent notes:\n${notes || '(none)'}` }];
+  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207150114');
+  for (const f of srcFiles(c)) {
+    const blob = await D.fileBlob(f.path); if (!blob) continue;
+    content.push({ type: 'text', text: `File: ${f.name} (${f.ftype})` });
+    if ((f.mime || '').startsWith('image/')) { const img = await shrinkImage(blob); if (img) content.push({ type: 'image', source: { type: 'base64', media_type: img.media_type, data: img.data } }); }
+    else content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await toBase64(blob) } });
+  }
+  const txt = await D.ai({ system: FILL_SYS, content, model: 'default', max_tokens: 1500 });
+  const j = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+  const prods = Array.isArray(j.products) ? j.products : [];
+  const got = [];
+  if (j.top?.runs?.length) { x.on.top = true; Object.assign(x.top, { runs: j.top.runs.map(String), corners: n(j.top.corners) || 0, islandL: j.top.islandL || '', islandW: j.top.islandW || '', sinks: j.top.sinks ?? x.top.sinks, splash: j.top.splash ?? x.top.splash }); got.push(`${j.top.runs.length} counter run${j.top.runs.length > 1 ? 's' : ''}`); }
+  if (j.cab?.walls?.length && (prods.includes('Cabinets') || x.on.cab)) { x.on.cab = true; Object.assign(x.cab, { walls: j.cab.walls.map(String), ceiling: n(j.cab.ceiling) || x.cab.ceiling, island: j.cab.island || x.cab.island }); got.push(`${j.cab.walls.length} cabinet wall${j.cab.walls.length > 1 ? 's' : ''}`); }
+  else if (!prods.includes('Cabinets') && (c.products || []).length) x.on.cab = (c.products || []).includes('Cabinets');
+  if (j.floor?.rooms?.length && (prods.includes('Flooring') || x.on.floor)) { x.on.floor = true; x.floor.rooms = j.floor.rooms.map((r) => ({ l: String(r.l || ''), w: String(r.w || '') })); got.push(`${j.floor.rooms.length} room${j.floor.rooms.length > 1 ? 's' : ''}`); }
+  return got.length ? `✨ Filled ${got.join(', ')} from saved sizes + files. Check them. ${j.notes ? '(' + j.notes + ')' : ''}` : `✨ Found no usable sizes${j.notes ? ': ' + j.notes : ''}. Type them in.`;
 }
 
 function summaryText(x, tot) {
