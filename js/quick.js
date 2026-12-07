@@ -1,10 +1,10 @@
 // Quick estimate: a rough COST + PRICE range from a few key dimensions, meant to go back to a new lead
 // within 5–20 minutes. Fills the lead's Estimate (same PDF / "mark sent" flow as the Estimate → Quote tab).
 // COST = what TCRS pays. PRICE = what the customer pays. Rates live in settings.main.quickRates (editable here).
-import * as D from './data.js?v=20261207150233';
-import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207150233';
-import { modal } from './customer.js?v=20261207150233';
-import { ensureQuote, openDoc } from './quote.js?v=20261207150233';
+import * as D from './data.js?v=20261207150951';
+import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207150951';
+import { modal } from './customer.js?v=20261207150951';
+import { ensureQuote, openDoc } from './quote.js?v=20261207150951';
 
 /* Defaults. "src" says where each number came from so nobody mistakes a placeholder for a real price. */
 export const QR_DEFAULT = {
@@ -100,7 +100,7 @@ export function calcTop(x, R) {
   const sf = r2(top + splash);
   const lvl = Math.min(4, Math.max(1, n(x.level) || 2));
   const cost = r.levels[lvl - 1];
-  const out = { sf, top: r2(top), splash: r2(splash), lines: [], warn: [] };
+  const out = { sf, top: r2(top), splash: r2(splash), pieces: pieces.filter((p) => p.len).map((p) => ({ ...p, sf: r2((p.len * p.dep) / 144) })), island: r2(island), lines: [], warn: [] };
   if (!sf) return out;
   out.lines.push({ kind: 'material', desc: `Level ${lvl} stone countertops, about ${Math.round(top)} sq ft${splash ? ` + ${Math.round(splash)} sq ft 4" backsplash` : ''}`, qty: Math.ceil(sf), unit: 'sf', cost });
   if (x.install) out.lines.push({ kind: 'install', desc: 'Fabrication + installation', qty: Math.ceil(sf), unit: 'sf', cost: r.installCost });
@@ -178,7 +178,7 @@ export function openQuick(c) {
           <label>Sinks <input type="number" min="0" data-k="top.sinks" value="${esc(x.top.sinks)}" class="qk-n"></label>
           <label class="qk-ck"><input type="checkbox" data-k="top.splash" ${x.top.splash ? 'checked' : ''}> 4" backsplash</label>
           <label class="qk-ck"><input type="checkbox" data-k="top.install" ${x.top.install ? 'checked' : ''}> Fab + install</label></div>
-        <div class="qk-out">${res.top.sf ? `≈ <b>${Math.round(res.top.sf)} sq ft</b> (tops ${Math.round(res.top.top)}${res.top.splash ? ` + splash ${Math.round(res.top.splash)}` : ''}) at ${R.ctop.depth}" deep` : '<span class="muted">Enter counter runs.</span>'}</div>
+        <div class="qk-out">${res.top.sf ? `<b>${Math.ceil(res.top.sf)} sq ft billed</b> = ${res.top.pieces.map((p, i) => `${String.fromCharCode(65 + i)} ${+p.len.toFixed(2)}" × ${+p.dep.toFixed(2)}" = ${p.sf.toFixed(1)}`).join(' + ')}${res.top.island ? ` + island ${res.top.island.toFixed(1)}` : ''}${n(x.top.corners) ? ` − corner overlap` : ''}${res.top.splash ? ` + 4" splash ${res.top.splash.toFixed(1)}` : ''} sq ft<div class="small muted">Runs with no depth use ${R.ctop.depth}". Supplier charges per sq ft, rounded up.</div>` : '<span class="muted">Enter counter runs.</span>'}</div>
       </fieldset>` : ''}
       <div class="qk-total">
         <label class="qk-mk">Markup <input type="range" min="0" max="80" step="1" id="qkMk" value="${x.markup}"><b id="qkMkV">${x.markup}%</b></label>
@@ -252,12 +252,13 @@ Rules:
 - Always write units: inches as 97.25" , feet as 12' or 12'6".
 - Countertop runs: one entry per separate counter piece. Add " x <depth>" when that piece's depth is known (e.g. "24.25\" x 19.625\""). Do not double-count: if an overall length and its parts are both given, use the parts. corners = number of L-corners where two runs overlap (0 if pieces are separate). sinks = sink cutouts shown.
 - Cabinets: wall lengths that get cabinets. Flooring: room length x width.
-- products = only the ones the lead asked for or the files show.`;
+- products = only the ones the lead asked for or the files show.
+- notes: talk in SQUARE FEET for countertops (that is how the supplier charges), never linear feet. If another source (chat, notes) implies a much bigger or smaller area than the sketch, say so in sq ft (e.g. "notes suggest ~40 sq ft, sketch shows ~22").`;
 async function fillFromFiles(c, x) {
   const sizes = S.sizes.filter((s) => s.customer_id === c.id).map((s) => `- ${s.what}: ${s.value ?? '?'} ${s.unit || ''}`).join('\n');
   const notes = S.logs.filter((l) => l.customer_id === c.id && /note|text|email|call/.test(l.kind)).slice(-8).map((l) => `- ${l.summary}`).join('\n');
   const content = [{ type: 'text', text: `Lead: ${c.name}. Products asked for: ${(c.products || []).join(', ') || 'unknown'}.\nSummary: ${c.tldr || '-'}\nSaved sizes:\n${sizes || '(none)'}\nRecent notes:\n${notes || '(none)'}` }];
-  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207150233');
+  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207150951');
   for (const f of srcFiles(c)) {
     const blob = await D.fileBlob(f.path); if (!blob) continue;
     content.push({ type: 'text', text: `File: ${f.name} (${f.ftype})` });

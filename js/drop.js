@@ -1,9 +1,9 @@
 // The Drop: everything enters HQ here. Read → Check → Save.
-import * as D from './data.js?v=20261207150233';
-import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261207150233';
-import { bumpRevision } from './customer.js?v=20261207150233';
-import { planFromSpec } from './layout.js?v=20261207150233';
-import { addLinesToQuote } from './quote.js?v=20261207150233';
+import * as D from './data.js?v=20261207150951';
+import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261207150951';
+import { bumpRevision } from './customer.js?v=20261207150951';
+import { planFromSpec } from './layout.js?v=20261207150951';
+import { addLinesToQuote } from './quote.js?v=20261207150951';
 
 let box = null;
 let st = null; // { customerId, files:[{file, type, thumb}], text, instr }

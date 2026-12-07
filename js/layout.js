@@ -1,9 +1,9 @@
 // Layout grid: quick plan view (bird's eye) + wall-by-wall elevations.
 // Units are inches. Walls run in order; items sit flush on a wall's room side.
-import * as D from './data.js?v=20261207150233';
-import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO } from './core.js?v=20261207150233';
-import { bumpRevision } from './customer.js?v=20261207150233';
-import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207150233';
+import * as D from './data.js?v=20261207150951';
+import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO } from './core.js?v=20261207150951';
+import { bumpRevision } from './customer.js?v=20261207150951';
+import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207150951';
 
 const TYPES = {
   base: { label: 'Base cabinet', d: 24, h: 34.5, z: 0, fill: '#E3C9A0', stroke: '#8E6A3A' },
@@ -494,7 +494,7 @@ const onFile = () => S.files.filter((f) => f.customer_id === E.c.id && /^(image\
   .sort((a, b) => (/Layout/.test(b.ftype) - /Layout/.test(a.ftype)) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 2);
 async function readLayoutFile(file, saved = null) {
   const { c } = E;
-  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207150233');
+  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207150951');
   const box = modalBox('<h2>Reading the layout…</h2>', '<div class="thinking"><span class="spin"></span>Claude is reading ' + esc(file.name) + '. Large PDFs take up to a minute.</div>');
   try {
     // keep the original file on the customer (unless it's already in Files)
