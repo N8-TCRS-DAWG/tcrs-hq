@@ -1,5 +1,5 @@
 // Shared state, helpers and business rules.
-import * as D from './data.js?v=20261207133509';
+import * as D from './data.js?v=20261207133824';
 
 export const S = {
   customers: [], actions: [], logs: [], files: [], sizes: [], layouts: [], quotes: [],
@@ -11,11 +11,9 @@ export const STAGES = [
   { k: 'new', label: 'New lead', short: 'New' },
   { k: 'intake', label: 'Intake', short: 'Intake' },
   { k: 'estimate', label: 'Estimate sent', short: 'Estimate' },
-  { k: 'design', label: 'Design', short: 'Design' },
   { k: 'quote', label: 'Quote sent', short: 'Quote' },
   { k: 'accepted', label: 'Accepted', short: 'Accepted' },
-  { k: 'paid', label: 'Paid', short: 'Paid' },
-  { k: 'ordered', label: 'Ordered', short: 'Ordered' },
+  { k: 'paid', label: 'Paid', short: 'Paid', flag: true },   // 🏁 the finish line
   { k: 'installed', label: 'Delivery + install', short: 'Deliver/install' },
 ];
 // Open pipeline = leads not yet paid. Paid and later = money in.
@@ -96,8 +94,7 @@ export function status(c) {
   const open = openActions(c.id);
   const t = todayISO();
   if (c.stage === 'installed' && !open.length) return { k: 'none', why: 'Done' };
-  if (c.stage === 'paid' && !open.length) return { k: 'red', why: 'Paid — place the order', who: 'us' };
-  if (c.stage === 'ordered' && !open.length) return { k: 'yellow', why: 'Ordered — waiting on delivery date', who: 'supplier' };
+  if (c.stage === 'paid' && !open.length) return { k: 'red', why: 'Paid — order it + set delivery / install', who: 'us' };
   if (open.length) {
     const us = open.find((a) => a.waiting_on === 'us');
     if (us) return { k: 'red', why: us.title, who: 'us' };

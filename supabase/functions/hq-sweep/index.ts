@@ -10,7 +10,7 @@ const ALLOWED_EMAILS = ["nathan@tcremodelingsupply.com", "service@tcremodelingsu
 const OUR_DOMAIN = "tcremodelingsupply.com";
 // Supplier domains (plus any partner emails saved in HQ). Their addresses are never used as a customer's email.
 const SUPPLIER_DOMAINS = ["jk-cabinetry.com"];
-const STAGES = ["new", "intake", "estimate", "design", "quote", "accepted", "paid", "ordered", "installed"];
+const STAGES = ["new", "intake", "estimate", "quote", "accepted", "paid", "installed"];
 const MODEL_TRIAGE = "claude-haiku-5-5";
 const MODEL_READ = "claude-sonnet-5-5";
 

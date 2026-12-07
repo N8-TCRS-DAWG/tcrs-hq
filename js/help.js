@@ -1,6 +1,6 @@
 // Help & SOPs, and "Prices & partners" (what HQ learns from + settings).
-import * as D from './data.js?v=20261207133509';
-import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261207133509';
+import * as D from './data.js?v=20261207133824';
+import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261207133824';
 
 const INTAKE = 'https://n8-tcrs-dawg.github.io/tcrs-hq/intake.html';
 const FORMS = 'https://script.google.com/macros/s/AKfycby_jpUiOvp36ytos3qfvdOpeaG_xvmkWuZLqGlufbKH9vlwi36wJmW0ZbyqJmWY6iix/exec';
@@ -24,8 +24,8 @@ export const STARTER_DOCS = [
 
 const FLOW = {
   new: 'Drop it in. Send the intake form.', intake: 'Get photos, sizes, finishes. Book a measure.', estimate: 'Ranges per option. No line items.',
-  design: 'Measure, layout, revisions counted.', quote: 'Itemized, branded. Mark sent.', accepted: 'Deposit / PO. Learn prices.',
-  ordered: 'Order placed. Set delivery + install dates.', installed: 'Punch list. Invoice.', paid: 'QuickBooks or Clover. Done.',
+  quote: 'Itemized, branded. Mark sent.', accepted: 'Deposit / PO. Learn prices.',
+  paid: '🏁 Money in (QuickBooks or Clover). Order it, set delivery + install.', installed: 'Follow-up: delivery, install, punch list, review.',
 };
 
 let q = '';
@@ -40,7 +40,7 @@ export function renderHelp(v) {
   v.innerHTML = `
   <section class="panel" style="margin-bottom:14px"><h2>How a job flows</h2>
     <div class="tbl-wrap" style="margin-top:10px"><div style="display:grid;grid-template-columns:repeat(9,minmax(120px,1fr));gap:6px;min-width:1080px">
-    ${STAGES.map((s, i) => `<div style="background:var(--sunk);border-radius:8px;padding:8px;position:relative;border-top:4px solid ${i === 8 ? 'var(--green)' : 'var(--gold)'}"><div class="lbl">${i + 1}</div><b style="font-family:var(--display)">${esc(s.label)}</b><div class="small" style="margin-top:4px">${esc(FLOW[s.k])}</div></div>`).join('')}
+    ${STAGES.map((s, i) => `<div style="background:var(--sunk);border-radius:8px;padding:8px;position:relative;border-top:4px solid ${s.flag ? 'var(--green)' : 'var(--gold)'}"><div class="lbl">${i + 1}</div><b style="font-family:var(--display)">${s.flag ? '🏁 ' : ''}${esc(s.label)}</b><div class="small" style="margin-top:4px">${esc(FLOW[s.k])}</div></div>`).join('')}
     </div></div>
     <p class="small muted" style="margin:8px 0 0">HQ checks each move. Skipping a step asks first and notes it in the history.</p>
   </section>

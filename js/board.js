@@ -1,8 +1,8 @@
 // Board (kanban) and Race (glance / office TV).
-import * as D from './data.js?v=20261207133509';
-import { isPrePaid, S, STAGES, esc, $, $$, status, score, stageIdx, openActions, keyDates, revisionInfo, fmtDate, todayISO, daysBetween, money0, custQuote, quoteCalc, STATUS_TEXT, canWrite, referralLines, toast, settings, personName } from './core.js?v=20261207133509';
-import { moveStage } from './customer.js?v=20261207133509';
-import { openDrop } from './drop.js?v=20261207133509';
+import * as D from './data.js?v=20261207133824';
+import { isPrePaid, S, STAGES, esc, $, $$, status, score, stageIdx, openActions, keyDates, revisionInfo, fmtDate, todayISO, daysBetween, money0, custQuote, quoteCalc, STATUS_TEXT, canWrite, referralLines, toast, settings, personName } from './core.js?v=20261207133824';
+import { moveStage } from './customer.js?v=20261207133824';
+import { openDrop } from './drop.js?v=20261207133824';
 
 const F = { st: null, q: '', lost: false };
 // Only "Show lost" is remembered. Search and bubble filters reset on each visit so the board always opens full.
@@ -61,8 +61,8 @@ export function renderBoard(v) {
     ${STAGES.map((s, i) => {
       const cs = list.filter((c) => (c.stage || 'new') === s.k).sort(sortCards);
       const sum = cs.reduce((a, c) => a + value(c), 0);
-      return `<section class="col ${i === STAGES.length - 1 ? 'finish' : ''} ${cs.length ? '' : 'empty'}" data-stage="${s.k}" aria-label="${esc(s.label)}">
-        <div class="col-h"><h3>${i === STAGES.length - 1 ? '🏁 ' : ''}${esc(s.label)}</h3><span class="num">${cs.length}${sum ? ' · ' + money0(sum) : ''}</span></div>
+      return `<section class="col ${s.flag ? 'finish' : ''} ${cs.length ? '' : 'empty'}" data-stage="${s.k}" aria-label="${esc(s.label)}">
+        <div class="col-h"><h3>${s.flag ? '🏁 ' : ''}${esc(s.label)}</h3><span class="num">${cs.length}${sum ? ' · ' + money0(sum) : ''}</span></div>
         ${cs.map(card).join('') || '<div class="none">Nothing here</div>'}
       </section>`;
     }).join('')}
@@ -178,7 +178,7 @@ function sortCards(a, b) {
   const order = { red: 0, yellow: 1, green: 2, none: 3 };
   const sa = status(a).k, sb = status(b).k;
   if (order[sa] !== order[sb]) return order[sa] - order[sb];
-  if (stageIdx(a.stage) <= 4) return score(b).total - score(a).total;
+  if (stageIdx(a.stage) <= stageIdx('quote')) return score(b).total - score(a).total;
   return (a.first_contact || '').localeCompare(b.first_contact || '');
 }
 
@@ -210,7 +210,7 @@ export function renderRace(v) {
   const ids = [...people.map((p) => p.id), ...(rows.some((r) => isMine(r.c, 'none')) ? ['none'] : [])];
   const lanes = ids.map((id) => {
     const mine = rows.filter((r) => isMine(r.c, id));
-    const pit = S.customers.filter((c) => !c.lost && isMine(c, id) && ['accepted', 'ordered'].includes(c.stage) && !received(c));
+    const pit = S.customers.filter((c) => !c.lost && isMine(c, id) && c.stage === 'accepted' && !received(c));
     const total = mine.reduce((a, r) => a + r.amt, 0);
     const jobs = new Set(mine.map((r) => r.cid)).size;
     return { id, name: id === 'none' ? 'Unassigned' : (people.find((p) => p.id === id)?.name || 'Someone'), total, jobs, avg: jobs ? total / jobs : 0, best: Math.max(0, ...mine.map((r) => r.amt)), pitVal: pit.reduce((a, c) => a + value(c), 0), pitN: pit.length };
@@ -235,7 +235,7 @@ export function renderRace(v) {
       ${canWrite() ? `<button class="btn sm" type="button" id="rGoal">${goal ? 'Change goal' : 'Set monthly goal'}</button>` : ''}
     </div>
   </div>
-  <p class="small muted gp-sub">Thrust = revenue <b>paid</b> since ${esc(mName)} 1. Resets on the 1st. Ghost car = accepted or ordered jobs not paid yet (fuel in the pit).${goal ? ' The dashed line is the pace car: where you need to be today to hit the goal.' : ''}</p>
+  <p class="small muted gp-sub">Thrust = revenue <b>paid</b> since ${esc(mName)} 1. Resets on the 1st. Ghost car = accepted jobs not paid yet (fuel in the pit).${goal ? ' The dashed line is the pace car: where you need to be today to hit the goal.' : ''}</p>
   <section class="gp-track" style="--pace:${pace}%">
     ${lanes.map((l, i) => {
       const col = l.id === 'none' ? '#7f8c8d' : CARS[people.findIndex((p) => p.id === l.id) % CARS.length];
@@ -246,7 +246,7 @@ export function renderRace(v) {
         <div class="gp-start"></div><div class="gp-dash"></div>
         ${goal ? '<div class="gp-pace"><span>pace</span></div>' : ''}
         <div class="gp-finish"></div>
-        ${l.pitVal ? `<div class="gp-car ghost" style="--x:${pct(l.total + l.pitVal)}%;--c:${col}" title="${l.pitN} accepted/ordered, not paid yet: ${money0(l.pitVal)}"><span class="gp-body"></span></div>` : ''}
+        ${l.pitVal ? `<div class="gp-car ghost" style="--x:${pct(l.total + l.pitVal)}%;--c:${col}" title="${l.pitN} accepted, not paid yet: ${money0(l.pitVal)}"><span class="gp-body"></span></div>` : ''}
         <div class="gp-trail" style="--x:${pct(l.total)}%;--c:${col}"></div>
         <div class="gp-car ${pct(l.total) > 70 ? 'tagleft' : ''}" style="--x:${pct(l.total)}%;--c:${col}"><span class="gp-body"><span class="gp-num">${esc(initials(l.name))}</span></span><span class="gp-tag"><b>${esc(l.name)}</b> ${money0(l.total)}</span></div>
       </div>
@@ -314,7 +314,7 @@ export function renderTV(v) {
         let cs = live.filter((c) => (c.stage || 'new') === s.k);
         if (s.k === 'installed') cs = cs.filter((c) => openActions(c.id).length || (c.updated_at || '') >= thirty.slice(0, 10));
         cs.sort((a, b) => (a.first_contact || '').localeCompare(b.first_contact || ''));
-        return `<div class="tv-lane ${i === STAGES.length - 1 ? 'fin' : ''}"><div class="tv-lh">${i === STAGES.length - 1 ? '🏁 ' : ''}${esc(s.short)} <b>${cs.length}</b></div>
+        return `<div class="tv-lane ${s.flag ? 'fin' : ''}"><div class="tv-lh">${s.flag ? '🏁 ' : ''}${esc(s.short)} <b>${cs.length}</b></div>
           ${cs.map((c) => { const st = status(c); const d = keyDates(c); return `<div class="tv-car st-${st.k}"><div class="n">${esc(c.name || 'No name')}</div><div class="p">${esc((c.products || []).map((p) => PROD_SHORT[p] || p).join(' · ') || '—')}</div>${d.length ? `<div class="k">${d.map((x) => `<span class="${x.warn ? 'warn' : ''}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}
 </div>`;
       }).join('')}

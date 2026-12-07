@@ -1,13 +1,13 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207133509';
+import * as D from './data.js?v=20261207133824';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261207133509';
-import { openDrop } from './drop.js?v=20261207133509';
-import { renderLayout } from './layout.js?v=20261207133509';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207133509';
+} from './core.js?v=20261207133824';
+import { openDrop } from './drop.js?v=20261207133824';
+import { renderLayout } from './layout.js?v=20261207133824';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207133824';
 
 let curId = null;
 let tab = 'overview';
@@ -142,7 +142,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207133509'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207133824'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -175,13 +175,11 @@ function tabSubs(c) {
 const STEP_IDEAS = {
   new: ['Send intake form', 'Call to qualify the project', 'Book a measure visit'],
   intake: ['Get photos + wall lengths', 'Book a measure visit', 'Get finish / style choices'],
-  estimate: ['Send estimate', 'Follow up on estimate', 'Send $250 design deposit agreement'],
-  design: ['Measure + verify sizes', 'Draw layout', 'Send layout + rendering', 'Get supplier quote'],
+  estimate: ['Send estimate', 'Follow up on estimate', 'Measure + verify sizes', 'Draw layout', 'Get supplier quote'],
   quote: ['Send final quote', 'Follow up on quote'],
   accepted: ['Collect payment', 'Order from supplier'],
-  ordered: ['Confirm delivery date', 'Schedule installation', 'Remove old cabinets'],
-  installed: ['Punch-list walk-through', 'Send final invoice', 'Ask for a review'],
-  paid: ['Ask for a review', 'Ask for referrals'],
+  installed: ['Punch-list walk-through', 'Ask for a review', 'Ask for referrals'],
+  paid: ['Order from supplier', 'Confirm delivery date', 'Schedule installation'],
 };
 const WAITS = { 'Get supplier quote': 'supplier', 'Confirm delivery date': 'supplier' };
 function boardOrder() {
@@ -521,4 +519,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207133509';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207133824';

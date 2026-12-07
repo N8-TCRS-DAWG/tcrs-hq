@@ -2,9 +2,9 @@
 // Revenue = what customers have paid (QuickBooks payment emails + manual entries).
 // Costs = per-job cost typed here, else the cost side of the job's HQ quote. Unknown costs are shown as unknown, never guessed.
 // Channel spend = what has been spent on each lead channel so far (typed here, admin only).
-import * as D from './data.js?v=20261207133509';
-import { S, esc, $, $$, n, money0, fmtDate, isPrePaid, custQuote, quoteCalc, toast, settings } from './core.js?v=20261207133509';
-import { received, value } from './board.js?v=20261207133509';
+import * as D from './data.js?v=20261207133824';
+import { S, esc, $, $$, n, money0, fmtDate, isPrePaid, custQuote, quoteCalc, toast, settings } from './core.js?v=20261207133824';
+import { received, value } from './board.js?v=20261207133824';
 
 /* Lead source (free text) → channel. Order matters: first match wins. */
 const CHANNELS = [
@@ -23,7 +23,7 @@ const CHANNELS = [
 ];
 export const channel = (src) => (CHANNELS.find(([, rx]) => rx.test(src || '')) || ['Unknown / email'])[0];
 
-const won = (c) => !c.lost && ['accepted', 'paid', 'ordered', 'installed'].includes(c.stage);   // accepted or later = won
+const won = (c) => !c.lost && ['accepted', 'paid', 'installed'].includes(c.stage);   // accepted or later = won
 function jobCost(c) {
   const m = n(c.data?.jobCost);
   if (m != null) return { v: m, src: 'typed' };

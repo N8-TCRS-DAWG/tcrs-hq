@@ -13,7 +13,7 @@
 
 const ALLOWED_EMAILS = ["nathan@tcremodelingsupply.com"];
 const MODEL = "claude-sonnet-5-5";
-const CHASE_STAGES = ["new", "intake", "estimate", "design", "quote"];
+const CHASE_STAGES = ["new", "intake", "estimate", "quote"];
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 function serverKey(): string {
@@ -156,7 +156,7 @@ async function brief(drafts: number) {
   const last: Record<string, any> = {};
   for (const l of logs) if (!last[l.customer_id] || l.at > last[l.customer_id].at) last[l.customer_id] = l;
   const days = (iso: string) => Math.round((Date.parse(today) - Date.parse(iso.slice(0, 10))) / 864e5);
-  const open = cs.filter((c: any) => ["new", "intake", "estimate", "design", "quote", "accepted"].includes(c.stage));
+  const open = cs.filter((c: any) => ["new", "intake", "estimate", "quote", "accepted"].includes(c.stage));
   const val = (c: any) => Math.max(Number(c.est_price) || Number(c.budget) || 0, Number(c.paid?.amount) || 0);
   const rows = open.map((c: any) => {
     const a = acts.filter((x: any) => x.customer_id === c.id);
