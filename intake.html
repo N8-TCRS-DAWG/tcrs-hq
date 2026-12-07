@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Start your project · Twin Cities Remodeling Supply</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#173526">
+<link rel="icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bar:#173526;--paper:#F4EFE6;--card:#FFFDF9;--sunk:#ECE5D9;--ink:#1B2620;--muted:#5D6A61;--line:#DAD1C1;--gold:#CBA070;--clay:#AE6741;--red:#C0392B;--green:#2D7A4B;
+  --display:"Cabin",ui-sans-serif,system-ui,sans-serif;--body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0E1A14;--card:#16261E;--sunk:#1D3027;--ink:#ECE5D8;--muted:#9FAAA2;--line:#2C4337;--red:#F07A68;--green:#6CC98D;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+header{background:var(--bar);color:#F3EBDD;padding:22px max(16px,env(safe-area-inset-left)) 26px;text-align:center}
+header img{width:min(210px,56vw);display:block;margin:0 auto 10px}
+header h1{font:700 1.55rem/1.2 var(--display);margin:0 0 4px}
+header p{margin:0;color:#D9CDB8;font-size:.95rem}
+main{max-width:640px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.card h2{font:700 1.05rem var(--display);margin:0 0 12px;color:var(--clay);letter-spacing:.01em}
+label{display:block;font-weight:600;font-size:.92rem;margin:12px 0 5px}
+label:first-of-type{margin-top:0}
+.hint{font-weight:400;color:var(--muted);font-size:.85rem}
+input[type=text],input[type=tel],input[type=email],textarea,select{width:100%;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+@media (max-width:460px){.row{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{margin:0;font-weight:500;display:flex;align-items:center;gap:7px;background:var(--sunk);border:1px solid var(--line);border-radius:999px;padding:9px 14px;cursor:pointer;min-height:44px}
+.chips input{accent-color:var(--clay);width:18px;height:18px;margin:0}
+.chips label:has(input:checked){border-color:var(--clay);background:color-mix(in srgb,var(--clay) 14%,var(--card))}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+.drop strong{color:var(--ink)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs div{position:relative;width:74px;height:74px;border-radius:8px;overflow:hidden;background:var(--sunk);display:grid;place-items:center;font-size:.7rem;text-align:center;padding:4px}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:1}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.88rem;color:var(--muted)}
+.consent input{width:20px;height:20px;margin-top:2px;accent-color:var(--clay)}
+button.go{width:100%;font:700 1.08rem var(--display);background:var(--clay);color:#fff;border:0;border-radius:10px;padding:15px;cursor:pointer;min-height:52px}
+button.go:disabled{opacity:.6;cursor:wait}
+.err{color:var(--red);font-weight:600;margin:10px 0 0;min-height:1.2em}
+.done{text-align:center;padding:30px 18px}
+.done h2{font:700 1.4rem var(--display);color:var(--green);margin:0 0 8px}
+footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:16px}
+footer a{color:var(--clay)}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/logo-green.png" alt="Twin Cities Remodeling Supply">
+  <h1>Start your project</h1>
+  <p>About 3 minutes. Skip anything you're not sure about.</p>
+</header>
+<main>
+<form id="f" novalidate>
+  <div class="hp" aria-hidden="true"><label>Leave blank<input type="text" name="hp" tabindex="-1" autocomplete="off"></label></div>
+
+  <section class="card">
+    <h2>About you</h2>
+    <div class="row">
+      <div><label for="first">First name *</label><input type="text" id="first" name="first" autocomplete="given-name" required></div>
+      <div><label for="last">Last name</label><input type="text" id="last" name="last" autocomplete="family-name"></div>
+    </div>
+    <div class="row">
+      <div><label for="phone">Phone</label><input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel"></div>
+      <div><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email"></div>
+    </div>
+    <label for="contact">Best way to reach you</label>
+    <select id="contact" name="contact"><option value="">Choose…</option><option>Text</option><option>Call</option><option>Email</option></select>
+    <label>I am a…</label>
+    <div class="chips" data-radio="ctype">
+      <label><input type="radio" name="ctype" value="Homeowner"> Homeowner</label>
+      <label><input type="radio" name="ctype" value="Contractor"> Contractor</label>
+      <label><input type="radio" name="ctype" value="Flipper"> Flipper</label>
+      <label><input type="radio" name="ctype" value="Landlord"> Landlord</label>
+      <label><input type="radio" name="ctype" value="Designer"> Designer</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The project</h2>
+    <label for="address">Project address <span class="hint">(city + ZIP is fine for now)</span></label>
+    <input type="text" id="address" name="address" autocomplete="street-address" placeholder="Street">
+    <div class="row3" style="margin-top:10px">
+      <input type="text" name="city" autocomplete="address-level2" placeholder="City" aria-label="City">
+      <input type="text" name="zip" autocomplete="postal-code" inputmode="numeric" placeholder="ZIP" aria-label="ZIP">
+    </div>
+    <label>What do you need?</label>
+    <div class="chips" id="products"></div>
+    <label>Services</label>
+    <div class="chips" id="services"></div>
+    <label for="description">Describe the project + rough dimensions</label>
+    <textarea id="description" name="description" placeholder="e.g. Kitchen remodel, L-shape. Wall A about 12 ft, wall B about 9 ft, 8 ft ceilings. Want an island if it fits."></textarea>
+    <label for="finishes">Finish or style preferences <span class="hint">(colors, door style, countertop material…)</span></label>
+    <input type="text" id="finishes" name="finishes" placeholder="e.g. White shaker, quartz, black hardware">
+  </section>
+
+  <section class="card">
+    <h2>Budget + timing</h2>
+    <div class="row">
+      <div><label for="budget">Budget range</label>
+        <select id="budget" name="budget"><option value="">Not sure yet</option><option>Under $5,000</option><option>$5,000 – $15,000</option><option>$15,000 – $30,000</option><option>$30,000 – $60,000</option><option>$60,000+</option></select></div>
+      <div><label for="timeline">Timeline</label>
+        <select id="timeline" name="timeline"><option value="">Not sure yet</option><option>ASAP</option><option>Within 1 month</option><option>1–3 months</option><option>3–6 months</option><option>6+ months</option><option>Just exploring</option></select></div>
+    </div>
+    <div class="row">
+      <div><label for="condition">The space right now</label>
+        <select id="condition" name="condition"><option value="">Choose…</option><option>Original / still in use</option><option>Demo planned</option><option>Gutted / studs</option><option>New construction</option></select></div>
+      <div><label for="heard">How did you hear about us?</label>
+        <select id="heard" name="heard"><option value="">Choose…</option><option>Google</option><option>Facebook / Marketplace</option><option>Instagram</option><option>Friend / referral</option><option>Trade show</option><option>Drove by the warehouse</option><option>Contractor</option><option>Other</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Photos + plans <span class="hint">(optional, up to 10)</span></h2>
+    <div class="drop" id="drop" tabindex="0" role="button"><strong>Tap to add photos, sketches or plans</strong><br>Photos of the space, a hand sketch with measurements, or a PDF layout</div>
+    <input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+  </section>
+
+  <section class="card">
+    <label class="consent"><input type="checkbox" id="consent" checked> It's OK for Twin Cities Remodeling Supply to contact me about this project by text, call or email.</label>
+    <p class="err" id="err" role="alert"></p>
+    <button class="go" id="go" type="submit">Send to TCRS</button>
+  </section>
+</form>
+<footer>Questions? Call or text <strong>(612) 807-0414</strong></footer>
+</main>
+
+<script>
+(() => {
+  const ENDPOINT = "https://sgucoasieddiorebvlrx.supabase.co/functions/v1/hq-intake";
+  const PRODUCTS = ["Cabinets","Countertops","Flooring","Appliances","Doors & trim","Garage doors","Sauna / plunge","Furniture","Other"];
+  const SERVICES = ["Delivery","Installation","Design / layout","Removal"];
+  const MAX = 10, t0 = Date.now();
+  const lead = new URLSearchParams(location.search).get("l") || "";
+  const $ = (s) => document.querySelector(s);
+  const chip = (name, v) => `<label><input type="checkbox" name="${name}" value="${v}"> ${v}</label>`;
+  $("#products").innerHTML = PRODUCTS.map((v) => chip("products", v)).join("");
+  $("#services").innerHTML = SERVICES.map((v) => chip("services", v)).join("");
+
+  // ── files: images shrunk to ~1600px JPEG on the phone, PDFs sent as-is ──
+  const files = [];
+  const thumbs = $("#thumbs"), fileIn = $("#fileIn"), drop = $("#drop");
+  const readB64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+  async function shrink(file) {
+    if (!/^image\/(jpeg|png|webp|heic|heif)/.test(file.type)) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const out = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82));
+      return out ? new File([out], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+    } catch { return file; }
+  }
+  function render() {
+    thumbs.innerHTML = "";
+    files.forEach((f, i) => {
+      const d = document.createElement("div");
+      if (f.type.startsWith("image/")) { const im = document.createElement("img"); im.src = URL.createObjectURL(f); im.alt = f.name; d.append(im); }
+      else d.textContent = "📄 " + f.name.slice(0, 18);
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + f.name);
+      x.onclick = () => { files.splice(i, 1); render(); };
+      d.append(x); thumbs.append(d);
+    });
+    drop.querySelector("strong").textContent = files.length ? `${files.length} added · tap to add more` : "Tap to add photos, sketches or plans";
+  }
+  async function add(list) {
+    for (const f of list) {
+      if (files.length >= MAX) break;
+      if (!/^(image\/|application\/pdf)/.test(f.type)) continue;
+      const s = await shrink(f);
+      if (s.size > 9.5 * 1024 * 1024) { $("#err").textContent = `${f.name} is too big (max about 9 MB).`; continue; }
+      files.push(s);
+    }
+    render();
+  }
+  drop.onclick = () => fileIn.click();
+  drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } };
+  fileIn.onchange = () => { add([...fileIn.files]); fileIn.value = ""; };
+  drop.ondragover = (e) => e.preventDefault();
+  drop.ondrop = (e) => { e.preventDefault(); add([...e.dataTransfer.files]); };
+
+  // ── submit ──
+  $("#f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("#err"), go = $("#go"); err.textContent = "";
+    const fd = new FormData(e.target);
+    const a = Object.fromEntries([...fd.entries()].filter(([k, v]) => typeof v === "string" && !["products", "services", "hp"].includes(k)));
+    a.products = fd.getAll("products"); a.services = fd.getAll("services");
+    if (!a.first?.trim()) { err.textContent = "Please add your first name."; $("#first").focus(); return; }
+    if (!a.phone?.replace(/\D/g, "") && !a.email?.trim()) { err.textContent = "Please add a phone number or email so we can reach you."; $("#phone").focus(); return; }
+    if (!$("#consent").checked) { err.textContent = "Please check the box so we can contact you about the project."; return; }
+    go.disabled = true; go.textContent = files.length ? "Uploading…" : "Sending…";
+    try {
+      const enc = [];
+      for (const f of files) enc.push({ name: f.name, type: f.type, b64: await readB64(f) });
+      const r = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a, files: enc, hp: fd.get("hp") || "", ms: Date.now() - t0, l: lead }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || "Something went wrong. Please try again, or call (612) 807-0414.");
+      $("#f").outerHTML = `<section class="card done"><h2>Got it — thank you, ${a.first.replace(/[<>&]/g, "")}!</h2><p>Your answers${j.files ? ` and ${j.files} file${j.files > 1 ? "s" : ""}` : ""} reached our team. We'll get back to you soon, usually the same business day.</p></section>`;
+      scrollTo({ top: 0, behavior: "smooth" });
+    } catch (x) {
+      err.textContent = x.message || "Couldn't send. Check your connection and try again.";
+      go.disabled = false; go.textContent = "Send to TCRS";
+    }
+  });
+})();
+</script>
+</body>
+</html>

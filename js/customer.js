@@ -1,13 +1,13 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261118132527';
+import * as D from './data.js?v=20261207133509';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261118132527';
-import { openDrop } from './drop.js?v=20261118132527';
-import { renderLayout } from './layout.js?v=20261118132527';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261118132527';
+} from './core.js?v=20261207133509';
+import { openDrop } from './drop.js?v=20261207133509';
+import { renderLayout } from './layout.js?v=20261207133509';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207133509';
 
 let curId = null;
 let tab = 'overview';
@@ -112,6 +112,7 @@ function draw() {
       <span class="small muted">${c.first_contact ? `First contact ${fmtDate(c.first_contact)} · ${daysBetween(c.first_contact, todayISO()) === 0 ? 'new today' : daysBetween(c.first_contact, todayISO()) + ' days in'}` : ''}</span>
       <span class="qc">${c.phone ? `<a class="chip pick" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" title="Call">📞 ${esc(c.phone)}</a><button class="chip pick" type="button" data-copy="${esc(c.phone)}" title="Copy phone">Copy</button>` : ''}${c.email ? `<a class="chip pick" href="mailto:${esc(c.email)}" title="Email">✉ ${esc(c.email)}</a><button class="chip pick" type="button" data-copy="${esc(c.email)}" title="Copy email">Copy</button>` : ''}</span>
       ${canWrite() ? `<button class="btn sm primary" type="button" id="cQuick" title="Rough cost + price range from a few sizes (Q)">⚡ Quick estimate</button>` : ''}
+      ${canWrite() ? `<button class="btn sm" type="button" id="cIntake" title="Copy this lead's personal intake form link (answers file to this lead)">📝 Intake link</button>` : ''}
       ${canWrite() ? `<button class="btn sm" type="button" id="cDrop" title="Add files, emails or notes to this customer (D)">⬆ Drop into ${esc((c.name || 'this customer').split(' ')[0])}</button>` : ''}
       <span class="navpn"><button class="btn ghost sm" type="button" id="cPrev" title="Previous customer (←)" aria-label="Previous customer">‹</button><button class="btn ghost sm" type="button" id="cNext" title="Next customer (→)" aria-label="Next customer">›</button></span>
       <button class="x" type="button" aria-label="Close" id="cClose" title="Close (Esc)">×</button>
@@ -135,7 +136,13 @@ function draw() {
   $('#cNext', sheet).onclick = () => go(1);
   sheet.onkeydown = (e) => { const a = document.activeElement; if (a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName)) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
   $('#cDrop', sheet)?.addEventListener('click', () => openDrop({ customerId: c.id }));
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261118132527'); openQuick(c); });
+  $('#cIntake', sheet)?.addEventListener('click', async () => {
+    const url = `https://n8-tcrs-dawg.github.io/tcrs-hq/intake.html?l=${c.id}`;
+    try { await navigator.clipboard.writeText(url); toast('Intake link copied. Paste it in a text, Messenger or email.'); }
+    catch { window.prompt?.('Copy this link:', url); }
+    logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
+  });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207133509'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -180,11 +187,12 @@ const WAITS = { 'Get supplier quote': 'supplier', 'Confirm delivery date': 'supp
 function boardOrder() {
   return [...S.customers].filter((x) => !x.lost).sort((a, b) => stageIdx(a.stage) - stageIdx(b.stage) || (a.first_contact || '').localeCompare(b.first_contact || '')).map((x) => x.id);
 }
-function intakeText() {
-  const d = S.docs.find((x) => /intake questions/i.test(x.title));
-  return d?.body || STARTER_INTAKE;
+function intakeText(c) {
+  const link = `https://n8-tcrs-dawg.github.io/tcrs-hq/intake.html${c?.id ? `?l=${c.id}` : ''}`;
+  const d = S.docs.find((x) => /intake reply: email|intake questions \(paste/i.test(x.title));
+  return (d?.body || STARTER_INTAKE).replace(/\{LINK\}|https:\/\/n8-tcrs-dawg\.github\.io\/tcrs-hq\/intake\.html(\?l=[\w-]+)?/g, link);
 }
-const STARTER_INTAKE = "Thanks for reaching out! Answer what you can below and I'll get you a quote as soon as possible.\n1) Full name\n2) Phone number\n3) Email\n4) Project address (city + ZIP is fine for now)\n5) Products needed (cabinets, countertops, flooring, appliances, other)\n6) Services needed (delivery, installation, design/layout, removal of old materials)\n7) Project description + dimensions\n8) Finish or style preferences (color, door style, material), if you know them\n9) Budget range\n10) Timeline\n11) Current condition of the space (occupied home, gutting/remodel, new construction)\n12) How did you hear about us?\nPlease also send photos of the space and any layouts, drawings or measurements you have.";
+const STARTER_INTAKE = "Thanks for reaching out! The fastest way to get a rough estimate is this 3-minute form (you can add photos and plans): {LINK}\n\nOr reply with whatever you know:\n1) Full name\n2) Best phone number\n3) Project address (city + ZIP is fine for now)\n4) Products needed (cabinets, countertops, flooring, appliances, other)\n5) Services needed (delivery, installation, design/layout, removal of old materials)\n6) Project description + rough dimensions (wall lengths, ceiling height)\n7) Finish or style preferences (color, door style, material), if you know them\n8) Budget range\n9) Timeline\n10) Current condition of the space (in use, demo planned, gutted, new construction)\n11) How did you hear about us?\nPhotos of the space and any sketches, layouts or measurements help a lot.";
 
 /* ───────── Next card: the one thing that matters ───────── */
 function nextCard(c, st) {
@@ -229,7 +237,7 @@ function wireNext(c) {
     const pickW = (k) => { w = k; $$('#aWhose button', sheet).forEach((x) => (x.className = x.dataset.w === k ? 'on ' + k : '')); };
     $$('#aWhose button', sheet).forEach((b) => (b.onclick = () => pickW(b.dataset.w)));
     $$('[data-idea]', sheet).forEach((b) => (b.onclick = () => { const i = $('#aTitle', sheet); i.value = b.dataset.idea; pickW(WAITS[b.dataset.idea] || 'us'); i.focus(); }));
-    $('#cpIntake', sheet)?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(intakeText()); toast('Intake questions copied. Paste into your email or text.'); } catch { toast('Copy blocked by the browser. Find them under Help & SOPs.'); } });
+    $('#cpIntake', sheet)?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(intakeText(c)); toast('Intake questions copied. Paste into your email or text.'); } catch { toast('Copy blocked by the browser. Find them under Help & SOPs.'); } });
     f.onsubmit = async (e) => {
       e.preventDefault();
       const title = $('#aTitle', sheet).value.trim();
@@ -513,4 +521,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261118132527';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207133509';
