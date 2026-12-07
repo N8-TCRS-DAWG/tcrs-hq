@@ -1,13 +1,13 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207150951';
+import * as D from './data.js?v=20261207151307';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261207150951';
-import { openDrop } from './drop.js?v=20261207150951';
-import { renderLayout } from './layout.js?v=20261207150951';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207150951';
+} from './core.js?v=20261207151307';
+import { openDrop } from './drop.js?v=20261207151307';
+import { renderLayout } from './layout.js?v=20261207151307';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207151307';
 
 let curId = null;
 let tab = 'overview';
@@ -142,7 +142,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207150951'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207151307'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -362,8 +362,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150951'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150951'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151307'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151307'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -523,4 +523,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207150951';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207151307';

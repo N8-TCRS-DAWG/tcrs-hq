@@ -1,10 +1,10 @@
 // Quick estimate: a rough COST + PRICE range from a few key dimensions, meant to go back to a new lead
 // within 5–20 minutes. Fills the lead's Estimate (same PDF / "mark sent" flow as the Estimate → Quote tab).
 // COST = what TCRS pays. PRICE = what the customer pays. Rates live in settings.main.quickRates (editable here).
-import * as D from './data.js?v=20261207150951';
-import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207150951';
-import { modal } from './customer.js?v=20261207150951';
-import { ensureQuote, openDoc } from './quote.js?v=20261207150951';
+import * as D from './data.js?v=20261207151307';
+import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange } from './core.js?v=20261207151307';
+import { modal } from './customer.js?v=20261207151307';
+import { ensureQuote, openDoc } from './quote.js?v=20261207151307';
 
 /* Defaults. "src" says where each number came from so nobody mistakes a placeholder for a real price. */
 export const QR_DEFAULT = {
@@ -115,17 +115,19 @@ function priceOf(l, mk) {
 
 /* ───────── UI ───────── */
 const PRODS = [['Cabinets', 'cab'], ['Flooring', 'floor'], ['Countertops', 'top']];
+const MKMAX = 300;
+function withMk(x) { if (!x.mk) { const m = n(x.markup) ?? settings().markupDefault; x.mk = { cab: m, floor: m, top: m }; } return x; }
 function startState(c) {
   const saved = c.data?.quickEst;
-  if (saved) return structuredClone(saved);
+  if (saved) return withMk(structuredClone(saved));
   const p = c.products || [];
-  return {
+  return withMk({
     on: { cab: p.includes('Cabinets') || !p.length, floor: p.includes('Flooring'), top: p.includes('Countertops') },
     markup: settings().markupDefault,
     cab: { line: 'J&K', walls: ['', ''], ceiling: 8, uppers: true, island: '', pantries: 0, window: '', fridge: true, range: true, dw: true, assembly: true, delivery: true, install: (c.services || []).includes('Installation') },
     floor: { type: 'LVP', rooms: [{ l: '', w: '' }], waste: null, install: true, disc: true },
     top: { level: 2, runs: [''], corners: 0, islandL: '', islandW: '', depth: '', splash: true, sinks: 1, install: true },
-  };
+  });
 }
 
 export function openQuick(c) {
@@ -139,7 +141,7 @@ export function openQuick(c) {
       let cost = 0, price = 0;
       const rows = PRODS.filter(([, k]) => res[k]).map(([label, k]) => {
         const cst = res[k].lines.reduce((a, l) => a + l.qty * (l.cost || 0), 0);
-        const prc = res[k].lines.reduce((a, l) => a + priceOf(l, x.markup), 0);
+        const prc = res[k].lines.reduce((a, l) => a + priceOf(l, x.mk[k]), 0);
         cost += cst; price += prc;
         return { label, k, cst, prc, r: estRange(prc, cst, R.range, R.floorMk) };
       });
@@ -181,13 +183,16 @@ export function openQuick(c) {
         <div class="qk-out">${res.top.sf ? `<b>${Math.ceil(res.top.sf)} sq ft billed</b> = ${res.top.pieces.map((p, i) => `${String.fromCharCode(65 + i)} ${+p.len.toFixed(2)}" × ${+p.dep.toFixed(2)}" = ${p.sf.toFixed(1)}`).join(' + ')}${res.top.island ? ` + island ${res.top.island.toFixed(1)}` : ''}${n(x.top.corners) ? ` − corner overlap` : ''}${res.top.splash ? ` + 4" splash ${res.top.splash.toFixed(1)}` : ''} sq ft<div class="small muted">Runs with no depth use ${R.ctop.depth}". Supplier charges per sq ft, rounded up.</div>` : '<span class="muted">Enter counter runs.</span>'}</div>
       </fieldset>` : ''}
       <div class="qk-total">
-        <label class="qk-mk">Markup <input type="range" min="0" max="80" step="1" id="qkMk" value="${x.markup}"><b id="qkMkV">${x.markup}%</b></label>
-        <table class="simple qk-tab"><thead><tr><th></th><th class="n">Our cost</th><th class="n">Customer price</th><th class="n">Range sent</th></tr></thead><tbody>
-          ${rows.map((r) => `<tr><td>${r.label}</td><td class="n">${money0(r.cst)}</td><td class="n">${money0(r.prc)}</td><td class="n">${r.prc ? `${money0(r.r.lo)} – ${money0(r.r.hi)}` : '—'}</td></tr>`).join('')}
-          <tr class="qk-sum"><td><b>Total</b></td><td class="n"><b>${money0(cost)}</b></td><td class="n"><b>${money0(price)}</b></td><td class="n"><b>${price ? `${money0(lo)} – ${money0(hi)}` : '—'}</b></td></tr>
+        <div class="qk-mkhead"><b>Markup on our cost</b><span class="small muted">0% = sell at our cost · 100% = double it · 300% = 4× cost</span></div>
+        ${rows.length > 1 ? `<label class="qk-mk qk-all"><span class="qk-mkl">All products</span><input type="range" min="0" max="${MKMAX}" step="5" id="qkMkAll" value="${Math.round(rows.reduce((a, r) => a + x.mk[r.k], 0) / rows.length)}"><span class="small muted">moves every slider</span></label>` : ''}
+        <table class="simple qk-tab"><thead><tr><th></th><th class="n">Our cost</th><th>Markup</th><th class="n">Customer price</th><th class="n">Profit</th><th class="n">Range sent</th></tr></thead><tbody>
+          ${rows.map((r) => `<tr data-row="${r.k}" data-cost="${r.cst}"><td><b>${r.label}</b></td><td class="n qk-cost">${money0(r.cst)}</td>
+            <td class="qk-mkcell"><input type="range" min="0" max="${MKMAX}" step="1" data-mk="${r.k}" value="${x.mk[r.k]}" aria-label="${r.label} markup"><input type="number" min="0" max="${MKMAX}" data-mkn="${r.k}" value="${x.mk[r.k]}" class="qk-n">%</td>
+            <td class="n qk-prc">${money0(r.prc)}</td><td class="n qk-gp">${money0(r.prc - r.cst)}<div class="small muted">${r.prc ? Math.round(((r.prc - r.cst) / r.prc) * 100) : 0}% margin</div></td><td class="n">${r.prc ? `${money0(r.r.lo)} – ${money0(r.r.hi)}` : '—'}</td></tr>`).join('')}
+          <tr class="qk-sum"><td><b>Total</b></td><td class="n"><b>${money0(cost)}</b></td><td></td><td class="n"><b>${money0(price)}</b></td><td class="n"><b>${money0(price - cost)}</b><div class="small muted">${price ? Math.round(((price - cost) / price) * 100) : 0}% margin</div></td><td class="n"><b>${price ? `${money0(lo)} – ${money0(hi)}` : '—'}</b></td></tr>
         </tbody></table>
         <div class="small muted">Range sent = ±${R.range}% around the price; the low end never drops below our cost + ${R.floorMk}% markup${price && estRange(price, cost, R.range, R.floorMk).floored ? ' (floor applied here)' : ''}.</div>
-        <div class="small muted">Gross profit ≈ <b>${money0(price - cost)}</b>${price ? ` (${Math.round(((price - cost) / price) * 100)}% margin)` : ''}. Rough numbers for a fast first reply, not a quote.</div>
+        <div class="small muted">Our cost = what TCRS pays (supplier + install labor at the rates under Rates…). Rough numbers for a fast first reply, not a quote.</div>
         ${Object.values(res).filter(Boolean).flatMap((r) => r.warn).map((w) => `<div class="small qk-warn">⚠ ${esc(w)}</div>`).join('')}
       </div>
       <div class="row"><button class="btn primary" type="button" id="qkGo" ${price ? '' : 'disabled'}>Make estimate PDF</button>
@@ -208,9 +213,20 @@ export function openQuick(c) {
       $$('[data-room]', body).forEach((el) => (el.onchange = () => { x.floor.rooms[+el.dataset.room][el.dataset.f] = el.value; render(); }));
       $$('[data-delroom]', body).forEach((el) => (el.onclick = () => { x.floor.rooms.splice(+el.dataset.delroom, 1); render(); }));
       $('#qkRoom', body)?.addEventListener('click', () => { x.floor.rooms.push({ l: '', w: '' }); render(); });
-      const mk = $('#qkMk', body);
-      mk.oninput = () => { $('#qkMkV', body).textContent = mk.value + '%'; };
-      mk.onchange = () => { x.markup = +mk.value; render(); };
+      // Sliders: live preview while dragging (price/profit for that row), full recalc on release.
+      const preview = (k, v) => {
+        const row = $(`[data-row="${k}"]`, body); if (!row) return;
+        const lines = tot.res[k]?.lines || [];
+        const prc = lines.reduce((a, l) => a + priceOf(l, v), 0), cst = +row.dataset.cost;
+        row.querySelector('.qk-prc').textContent = money0(prc);
+        row.querySelector('.qk-gp').innerHTML = `${money0(prc - cst)}<div class="small muted">${prc ? Math.round(((prc - cst) / prc) * 100) : 0}% margin</div>`;
+        row.querySelector(`[data-mkn="${k}"]`).value = v; row.querySelector(`[data-mk="${k}"]`).value = v;
+      };
+      const clamp = (v) => Math.max(0, Math.min(MKMAX, Math.round(+v || 0)));
+      $$('[data-mk]', body).forEach((el) => { el.oninput = () => preview(el.dataset.mk, clamp(el.value)); el.onchange = () => { x.mk[el.dataset.mk] = clamp(el.value); render(); }; });
+      $$('[data-mkn]', body).forEach((el) => { el.onchange = () => { x.mk[el.dataset.mkn] = clamp(el.value); render(); }; });
+      const all = $('#qkMkAll', body);
+      if (all) { all.oninput = () => Object.keys(x.mk).forEach((k) => x.on[k] && preview(k, clamp(all.value))); all.onchange = () => { Object.keys(x.mk).forEach((k) => (x.mk[k] = clamp(all.value))); render(); }; }
       $('#qkRates', body).onclick = () => openRates(render);
       const fb = $('#qkFill', body);
       if (fb) fb.onclick = () => runFill();
@@ -258,7 +274,7 @@ async function fillFromFiles(c, x) {
   const sizes = S.sizes.filter((s) => s.customer_id === c.id).map((s) => `- ${s.what}: ${s.value ?? '?'} ${s.unit || ''}`).join('\n');
   const notes = S.logs.filter((l) => l.customer_id === c.id && /note|text|email|call/.test(l.kind)).slice(-8).map((l) => `- ${l.summary}`).join('\n');
   const content = [{ type: 'text', text: `Lead: ${c.name}. Products asked for: ${(c.products || []).join(', ') || 'unknown'}.\nSummary: ${c.tldr || '-'}\nSaved sizes:\n${sizes || '(none)'}\nRecent notes:\n${notes || '(none)'}` }];
-  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207150951');
+  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207151307');
   for (const f of srcFiles(c)) {
     const blob = await D.fileBlob(f.path); if (!blob) continue;
     content.push({ type: 'text', text: `File: ${f.name} (${f.ftype})` });
@@ -303,25 +319,25 @@ ${co.phone}`;
 async function writeEstimate(c, x, tot, R) {
   const q = await ensureQuote(c);
   const secs = structuredClone(q.sections || []);
-  const add = (product, lines, note) => {
+  const add = (product, lines, note, mk) => {
     let s = secs.find((y) => y.product === product);
     if (!s) { const o = { id: D.uuid(), name: 'Option A', lines: [] }; s = { id: D.uuid(), product, note: '', options: [o], chosen: o.id }; secs.push(s); }
     const o = s.options.find((y) => y.id === s.chosen) || s.options[0];
     o.lines = o.lines.filter((l) => !l.quick);   // replace an earlier quick estimate, keep hand-made lines
     for (const l of lines) {
-      const price = n(l.price) != null ? l.price : l.laborDisc ? r2((l.cost || 0) * (1 + x.markup / 100) * (1 - l.laborDisc / 100)) : null;
+      const price = n(l.price) != null ? l.price : r2((l.cost || 0) * (1 + mk / 100) * (l.laborDisc ? 1 - l.laborDisc / 100 : 1));   // per-product markup baked in
       o.lines.push({ id: D.uuid(), kind: l.kind, deal: 'resell', desc: l.desc, qty: l.qty, unit: l.unit, list: null, disc: null, cost: n(l.cost), markup: null, price, partner: '', note: 'Quick estimate', cnote: '', quick: true });
     }
     if (note) s.note = note;
   };
-  if (tot.res.cab?.lines.length) add('Cabinets', tot.res.cab.lines, 'Rough estimate from wall widths. Hinges and drawer slides included; knobs and pulls not included.');
-  if (tot.res.floor?.lines.length) add('Flooring', tot.res.floor.lines, 'Rough estimate from room sizes.');
-  if (tot.res.top?.lines.length) add('Countertops', tot.res.top.lines, 'Rough estimate from counter runs; final price after slab selection and field measure.');
-  const qs = { ...(q.settings || {}), markup: x.markup, range: R.range, floorMk: R.floorMk };
+  if (tot.res.cab?.lines.length) add('Cabinets', tot.res.cab.lines, 'Rough estimate from wall widths. Hardware included.', x.mk.cab);
+  if (tot.res.floor?.lines.length) add('Flooring', tot.res.floor.lines, 'Rough estimate from room sizes.', x.mk.floor);
+  if (tot.res.top?.lines.length) add('Countertops', tot.res.top.lines, `Rough estimate: about ${Math.ceil(tot.res.top.sf)} sq ft; final price after slab selection and field measure.`, x.mk.top);
+  const qs = { ...(q.settings || {}), range: R.range, floorMk: R.floorMk };
   await D.update('quotes', q.id, { sections: secs, mode: 'estimate', settings: qs });
   Object.assign(q, { sections: secs, mode: 'estimate', settings: qs });
   await patchCustomer(c, { est_price: Math.round(tot.price), data: { ...(c.data || {}), quickEst: x } });
-  await logEvent(c.id, 'system', `⚡ Quick estimate: ${summaryText(x, tot)} → ${money0(tot.lo)} – ${money0(tot.hi)} (cost ${money0(tot.cost)}, markup ${x.markup}%)`);
+  await logEvent(c.id, 'system', `⚡ Quick estimate: ${summaryText(x, tot)} → ${money0(tot.lo)} – ${money0(tot.hi)} (cost ${money0(tot.cost)}, markup ${PRODS.filter(([, k]) => x.on[k]).map(([lab, k]) => `${lab} ${x.mk[k]}%`).join(', ')})`);
   return custQuote(c.id) || q;
 }
 

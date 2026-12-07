@@ -776,3 +776,14 @@ body.jv-on .top, body.jv-on .banner, body.jv-on .chat-fab, body.jv-on .chat-box,
 .col.cold .card { opacity: .85; }
 .col.cold .card .t { gap: 6px; }
 .btn.on { background: color-mix(in srgb, #8FB8D8 30%, var(--card)); border-color: #6E9CC2; }
+
+/* Quick estimate: per-product markup */
+.qk-mkhead { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.qk-all { background: var(--sunk); border-radius: 8px; padding: 6px 10px; }
+.qk-all .qk-mkl { min-width: 96px; }
+.qk-mkcell { white-space: nowrap; min-width: 210px; }
+.qk-mkcell input[type=range] { width: 140px; vertical-align: middle; }
+.qk-mkcell .qk-n { width: 68px; margin-left: 6px; }
+.qk-tab .qk-cost { font-weight: 700; font-size: 1.05em; }
+.qk-tab td { vertical-align: middle; }
+@media (max-width: 640px) { .qk-tab { display: block; overflow-x: auto; } }
