@@ -1,9 +1,9 @@
 // Layout grid: quick plan view (bird's eye) + wall-by-wall elevations.
 // Units are inches. Walls run in order; items sit flush on a wall's room side.
-import * as D from './data.js?v=20261207150114';
-import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO } from './core.js?v=20261207150114';
-import { bumpRevision } from './customer.js?v=20261207150114';
-import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207150114';
+import * as D from './data.js?v=20261207150233';
+import { S, esc, $, $$, n, r2, toast, canWrite, logEvent, custLayouts, custSizes, todayISO } from './core.js?v=20261207150233';
+import { bumpRevision } from './customer.js?v=20261207150233';
+import { addLinesToQuote, ensureQuote } from './quote.js?v=20261207150233';
 
 const TYPES = {
   base: { label: 'Base cabinet', d: 24, h: 34.5, z: 0, fill: '#E3C9A0', stroke: '#8E6A3A' },
@@ -178,6 +178,7 @@ function drawUI() {
       <span class="muted">Ceiling</span><input type="text" id="ceil" value="${E.plan.ceiling}" style="width:52px">"
     </div>`}
     ${!E.plan.walls.length && !ro ? `<div class="start3">
+      ${onFile().map((f) => `<button type="button" class="s3 s3file" data-fid="${f.id}"><b>📐 Use ${esc(f.ftype === 'Layout' ? 'the drawing' : 'the photo')} on file</b><span>${esc(f.name)}${f.summary ? ' · ' + esc(f.summary.slice(0, 80)) : ''}. Claude draws it.</span></button>`).join('')}
       <button type="button" class="s3" id="s3Up"><b>⬆ Upload a layout</b><span>J&amp;K / 2020 PDF, a customer sketch or a photo. Claude draws it.</span></button>
       <button type="button" class="s3" id="s3Type"><b>⌨ Type wall lengths</b><span>e.g. 162, 78, 87 (inches). Fastest from a tape measure.</span></button>
       <button type="button" class="s3" id="s3Draw"><b>✏ Draw walls</b><span>Click each corner on the grid.</span></button>
@@ -267,6 +268,13 @@ function wireUI() {
   $('#lRev', el)?.addEventListener('click', () => saveLayout(true));
   $('#lUp', el)?.addEventListener('click', () => $('#lUpIn', el).click());
   $('#s3Up', el)?.addEventListener('click', () => $('#lUpIn', el).click());
+  $$('.s3file', el).forEach((b) => b.addEventListener('click', async () => {
+    const f = S.files.find((x) => x.id === b.dataset.fid); if (!f) return;
+    b.disabled = true;
+    const blob = await D.fileBlob(f.path);
+    if (!blob) { b.disabled = false; return toast('Could not open that file.'); }
+    readLayoutFile(new File([blob], f.name, { type: f.mime || blob.type }), f);
+  }));
   $('#s3Type', el)?.addEventListener('click', () => { const q = $('#qw', el); q.focus(); q.scrollIntoView({ block: 'center' }); });
   $('#s3Draw', el)?.addEventListener('click', () => { E.tool = 'wall'; drawUI(); });
   $('#qw', el)?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#qwGo', el).click(); } });
@@ -481,16 +489,22 @@ Walls: list the walls that carry cabinets or appliances in order around the room
 Items: every cabinet, appliance, window and door on each wall, in order from the wall's start (left end when facing that wall from inside the room). Use the J&K/2020 code when printed (e.g. B30, SB36, W3042, DB18, BBC42, REF36, DW24). off = inches from the wall start to the item's left edge if derivable, else null (items are then placed end to end). Wall cabinets: cat "wall" and h = height from the code (W3042 → 42). Islands: cat "island" with w = length.
 Shape: {"ceiling":96,"walls":[{"name":"A","length_in":162}],"items":[{"wall":"A","cat":"base|wall|tall|appliance|opening|island","sub":"sink|range|fridge|dw|micro|hood|window|door|null","code":"B30","w":30,"h":null,"off":null}],"notes":"","warnings":[]}`;
 
-async function readLayoutFile(file) {
+// Layout drawings / sketches already saved in Files (newest first; drawings before photos).
+const onFile = () => S.files.filter((f) => f.customer_id === E.c.id && /^(image\/|application\/pdf)/.test(f.mime || '') && /Layout|Rendering|Photo|Scan/.test(f.ftype))
+  .sort((a, b) => (/Layout/.test(b.ftype) - /Layout/.test(a.ftype)) || String(b.created_at).localeCompare(String(a.created_at))).slice(0, 2);
+async function readLayoutFile(file, saved = null) {
   const { c } = E;
-  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207150114');
+  const { toBase64, shrinkImage } = await import('./drop.js?v=20261207150233');
   const box = modalBox('<h2>Reading the layout…</h2>', '<div class="thinking"><span class="spin"></span>Claude is reading ' + esc(file.name) + '. Large PDFs take up to a minute.</div>');
   try {
-    // keep the original file on the customer
-    const path = `${c.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
-    await D.upload(file, path);
-    const v = Math.max(0, ...S.files.filter((f) => f.customer_id === c.id && f.ftype === 'Layout').map((f) => f.version)) + 1;
-    await D.insert('files', { customer_id: c.id, path, name: file.name, ftype: 'Layout', version: v, size: file.size, mime: file.type || null, by: S.me?.id });
+    // keep the original file on the customer (unless it's already in Files)
+    let v = saved?.version || 1;
+    if (!saved) {
+      const path = `${c.id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_')}`;
+      await D.upload(file, path);
+      v = Math.max(0, ...S.files.filter((f) => f.customer_id === c.id && f.ftype === 'Layout').map((f) => f.version)) + 1;
+      await D.insert('files', { customer_id: c.id, path, name: file.name, ftype: 'Layout', version: v, size: file.size, mime: file.type || null, by: S.me?.id });
+    }
     const content = [{ type: 'text', text: `Customer: ${c.name || ''}. Read this layout. File: ${file.name}` }];
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
       if (file.size > 20 * 1024 * 1024) throw new Error('That PDF is over 20 MB. Export just the plan/elevation pages.');

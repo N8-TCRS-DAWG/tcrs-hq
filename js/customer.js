@@ -1,13 +1,13 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207150114';
+import * as D from './data.js?v=20261207150233';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-} from './core.js?v=20261207150114';
-import { openDrop } from './drop.js?v=20261207150114';
-import { renderLayout } from './layout.js?v=20261207150114';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207150114';
+} from './core.js?v=20261207150233';
+import { openDrop } from './drop.js?v=20261207150233';
+import { renderLayout } from './layout.js?v=20261207150233';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261207150233';
 
 let curId = null;
 let tab = 'overview';
@@ -142,7 +142,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207150114'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207150233'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -160,14 +160,16 @@ function tabSubs(c) {
   const lay = S.layouts.filter((l) => l.customer_id === c.id).sort((a, b) => b.version - a.version)[0];
   const rv = revisionInfo(c);
   const q = custQuote(c.id);
+  const hasDrawing = S.files.some((f) => f.customer_id === c.id && /^(image\/|application\/pdf)/.test(f.mime || '') && /Layout|Rendering|Photo|Scan/.test(f.ftype));
+  const hasSizes = S.sizes.some((s) => s.customer_id === c.id) || hasDrawing;
   const t = q ? quoteCalc(q, c) : null;
   const got = Number(c.paid?.amount) || 0;
   const nextDate = [['Measure', c.measure_date], ['Delivery', c.delivery_date], ['Install', c.install_date]].filter(([, d]) => d && d >= todayISO()).sort((a, b) => a[1].localeCompare(b[1]))[0];
   return [
     ['overview', 'Overview', 'Summary · contact · history'],
     ['files', 'Files & sizes', `${files} file${files === 1 ? '' : 's'} · ${sizes} size${sizes === 1 ? '' : 's'}`],
-    ['layout', 'Layout', lay ? `v${lay.version} · rev ${rv.used}/${rv.allowed}` : 'Upload or draw'],
-    ['quote', 'Estimate → Quote', q ? `${q.mode === 'quote' ? 'Quote' : 'Estimate'} ${q.status} · ${money0(t.total)}` : 'Not started'],
+    ['layout', 'Layout', lay ? `v${lay.version} · rev ${rv.used}/${rv.allowed}` : hasDrawing ? '📐 Drawing on file: tap to draw it' : 'Upload or draw'],
+    ['quote', 'Estimate → Quote', q ? `${q.mode === 'quote' ? 'Quote' : 'Estimate'} ${q.status} · ${money0(t.total)}` : hasSizes ? '⚡ Ready for a quick estimate' : 'Not started'],
     ['money', 'Money & dates', `${got ? 'Paid ' + money0(got) : c.data?.paidUnknown ? 'Paid: amount?' : 'Nothing paid'}${nextDate ? ' · ' + nextDate[0] + ' ' + fmtDate(nextDate[1]) : ''}`],
   ];
 }
@@ -360,8 +362,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150114'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150114'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150233'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207150233'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -521,4 +523,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207150114';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261207150233';

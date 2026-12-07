@@ -1,18 +1,18 @@
 // Boot, login, top bar, routing, live refresh.
-import * as D from './data.js?v=20261207150114';
-import { S, $, esc, toast, todayISO, addDays } from './core.js?v=20261207150114';
-import { wireChat } from './chat.js?v=20261207150114';
-import { renderCRM } from './crm.js?v=20261207150114';
-import { renderBoard, renderRace, renderTV } from './board.js?v=20261207150114';
-import { openCustomer, refreshCustomer, closeCustomer, currentCustomerId } from './customer.js?v=20261207150114';
-import { openDrop, dropOpen, addToDrop } from './drop.js?v=20261207150114';
-import { renderHelp, renderBrain } from './help.js?v=20261207150114';
-import { renderJarvis } from './jarvis.js?v=20261207150114';
-import { renderBooth } from './booth.js?v=20261207150114';
-import { renderMoney } from './money.js?v=20261207150114';
-import { renderAgents } from './agents.js?v=20261207150114';
+import * as D from './data.js?v=20261207150233';
+import { S, $, esc, toast, todayISO, addDays } from './core.js?v=20261207150233';
+import { wireChat } from './chat.js?v=20261207150233';
+import { renderCRM } from './crm.js?v=20261207150233';
+import { renderBoard, renderRace, renderTV } from './board.js?v=20261207150233';
+import { openCustomer, refreshCustomer, closeCustomer, currentCustomerId } from './customer.js?v=20261207150233';
+import { openDrop, dropOpen, addToDrop } from './drop.js?v=20261207150233';
+import { renderHelp, renderBrain } from './help.js?v=20261207150233';
+import { renderJarvis } from './jarvis.js?v=20261207150233';
+import { renderBooth } from './booth.js?v=20261207150233';
+import { renderMoney } from './money.js?v=20261207150233';
+import { renderAgents } from './agents.js?v=20261207150233';
 
-import { BUILD } from './version.js?v=20261207150114';
+import { BUILD } from './version.js?v=20261207150233';
 const app = $('#app');
 
 /* Updates: if a newer HQ is published, reload (TV) or offer a one-click reload. */
