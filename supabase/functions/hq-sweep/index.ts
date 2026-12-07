@@ -30,6 +30,20 @@ async function db(path: string, init: RequestInit = {}) {
 const post = (t: string, b: unknown) => db(t, { method: "POST", body: JSON.stringify(b) });
 const patch = (t: string, id: string, b: unknown) => db(`${t}?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(b) });
 
+// Word-overlap check so "Confirm gas or electric dryer" and "Customer: confirm dryer type (gas/electric)" count as one step.
+const STOP = new Set("the a an to for of and or on in with from by is be so that this it at as our we us customer nathan tcrs send get confirm".split(" "));
+const words = (t: string) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+function similar(a: string, b: string) {
+  const A = words(a), B = words(b); if (!A.size || !B.size) return false;
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size) >= 0.6;
+}
+function bizDays(n: number) {
+  const d = new Date(); let k = 0;
+  while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) k++; }
+  return d.toISOString().slice(0, 10);
+}
+
 async function claude(model: string, system: string, user: string | any[], max = 2500) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("ANTHROPIC_API_KEY missing");
@@ -62,6 +76,7 @@ Return ONLY JSON:
  "log":[{"mid":"message id of a NEW message","who":"us|customer|supplier|contractor","summary":"one line starting with who spoke, e.g. 'Bri asked for a pantry…' / 'Nathan sent QT030290 ($7,931)'"}],
  "actions_add":[{"title":"short imperative step","due":"YYYY-MM-DD|null","whose":"us|customer|supplier|contractor"}],
  "actions_done":["ids of the file's open steps that these emails show are finished"],
+ "actions_update":[{"id":"id of an open step","title":"reworded step or null","due":"YYYY-MM-DD|null","whose":"us|customer|supplier|contractor|null"}],
  "stage":null,
  "first_contact":false,
  "reply":null,
@@ -72,10 +87,12 @@ Rules:
 - Supplier threads (J&K / jk-cabinetry.com, Twin Rivers, other vendors): the customer is the homeowner the job is FOR (often named in the subject, e.g. "quote request - Areli Vanities" = customer Areli), never the supplier. Never put a supplier's email/phone in "customer". If the job's customer is not in the list, kind new_lead with only what is known about that customer.
 - Lead-form notifications (Google Local Services, Angi, Thumbtack, website forms): the customer is the person described in the body, not the sender. No name given → name "Potential customer – <city>". Put the platform in source (e.g. "Google Local Services").
 - log: one line per NEW message (skip auto-notifications). "who" is the sender's side.
-- actions_add: only real next steps that are not already in the file's open steps. whose = who must act next. If a customer asked us something, that's an "us" step. If we asked them, it's a "customer" step. Due dates only when stated or obvious (e.g. "by Friday").
+- Steps: a lead should have 1-3 open steps, never more. FIRST check the open steps: if one already means the same thing (even worded differently or from the other side, e.g. "Get TJ's panel choice" vs "TJ to answer about the panel"), do NOT add; use actions_update to change its wording, due date or whose move. Close steps the emails show are finished with actions_done. Add at most 2 genuinely new steps.
+- whose = who must act NEXT. Our job to send/quote/order/call → "us". We asked the customer something → "customer". A supplier (J&K, Twin Rivers, vendors) owes us something → "supplier". An installer/contractor/designer owes us something → "contractor". Title from the actor's side: "Send Bri the countertop quote" / "Customer: pick cabinet color".
+- due: stated date if any (e.g. "by Friday"); else null (HQ fills a default).
 - stage: one of ${STAGES.join(", ")} only when the emails clearly show a move (estimate/quote sent, quote accepted, payment made, order placed, delivery/install scheduled). Otherwise null.
 - first_contact = true only when this thread is a NEW person's first inquiry to TCRS and nobody from TCRS has replied in it yet.
-- reply: only when first_contact is true. {"body":"plain-text email"}. Warm, short (under 120 words), from Nathan. Thank them for reaching out, one line acknowledging their project, then ask ONLY for what's still missing from: full name, best phone number, project address, products needed, services needed (delivery, install, design), and layout / photos / dimensions / inspiration pictures. Always end the questions with "And how did you hear about us?" unless the email already says how they found TCRS. No prices, no promises, no dates. Sign off:
+- reply: only when first_contact is true. {"body":"plain-text email"}. Warm, short (under 120 words), from Nathan. Thank them for reaching out, one line acknowledging their project, then ask ONLY for what's still missing from: full name, best phone number, project address, products needed, services needed (delivery, install, design), and layout / photos / dimensions / inspiration pictures. Always end the questions with "And how did you hear about us?" unless the email already says how they found TCRS. Then, on its own line: "Easiest way to send sizes and photos: {INTAKE_LINK}". No prices, no promises, no dates. Sign off:
 Nathan
 Twin Cities Remodeling Supply{PHONE}`;
 
@@ -315,10 +332,23 @@ Deno.serve(async (req) => {
     // Steps
     const openIds = new Set(open.map((a: any) => a.id));
     for (const id of j.actions_done || []) if (openIds.has(id)) await patch("actions", id, { done: true, done_at: now });
-    const have = new Set(open.map((a: any) => a.title.toLowerCase()));
-    for (const a of (j.actions_add || []).slice(0, 4)) {
-      if (!a?.title || have.has(a.title.toLowerCase())) continue;
-      await post("actions", { customer_id: c.id, title: String(a.title).slice(0, 300), due: /^\d{4}-\d{2}-\d{2}$/.test(a.due || "") ? a.due : null, waiting_on: ["us", "customer", "supplier", "contractor"].includes(a.whose) ? a.whose : "us", done: false });
+    const WH = ["us", "customer", "supplier", "contractor"];
+    for (const u of j.actions_update || []) {
+      if (!openIds.has(u?.id) || (j.actions_done || []).includes(u.id)) continue;
+      const p: any = {};
+      if (u.title) p.title = String(u.title).slice(0, 300);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(u.due || "")) p.due = u.due;
+      if (WH.includes(u.whose)) p.waiting_on = u.whose;
+      if (Object.keys(p).length) await patch("actions", u.id, p);
+    }
+    let still = open.filter((a: any) => !(j.actions_done || []).includes(a.id));
+    for (const a of (j.actions_add || []).slice(0, 2)) {
+      if (!a?.title || still.length >= 4) continue;
+      if (still.some((x: any) => similar(x.title, a.title))) continue;      // same step in other words → skip
+      const whose = WH.includes(a.whose) ? a.whose : "us";
+      const row = { customer_id: c.id, title: String(a.title).slice(0, 300), due: /^\d{4}-\d{2}-\d{2}$/.test(a.due || "") ? a.due : bizDays(whose === "us" ? 1 : 3), waiting_on: whose, done: false };
+      await post("actions", row);
+      still = [...still, row];
     }
     // Stage
     if (j.stage && STAGES.includes(j.stage) && j.stage !== c.stage && !created) {
@@ -332,7 +362,9 @@ Deno.serve(async (req) => {
     const usInThread = th.messages.some((m: any) => emailsIn(m.from).some((e: string) => e.endsWith("@" + OUR_DOMAIN)));
     if (box === "nathan" && !body.noReply && j.first_contact && j.reply?.body && !usInThread && !(c.data || {}).autoReplied) {
       const mode = st.sweep?.autoSend ? "send" : "draft";
-      reply = { body: String(j.reply.body).slice(0, 3000), mode };
+      const link = `https://n8-tcrs-dawg.github.io/tcrs-hq/intake.html?l=${c.id}`;
+      const rb = String(j.reply.body).slice(0, 3000);
+      reply = { body: rb.includes("{INTAKE_LINK}") ? rb.replace("{INTAKE_LINK}", link) : rb.replace(/\n(Nathan\s*\n)/, `\nEasiest way to send sizes and photos: ${link}\n\n$1`), mode };
       await patch("customers", c.id, { data: { ...((await db(`customers?select=data&id=eq.${c.id}`))[0].data || {}), autoReplied: { at: now, mode } } });
       await post("logs", { customer_id: c.id, kind: "system", at: now, summary: mode === "send" ? "First reply sent automatically (intake questions)" : "First reply saved as a Gmail draft (intake questions) — review and send" });
     }
