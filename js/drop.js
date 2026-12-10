@@ -1,9 +1,9 @@
 // The Drop: everything enters HQ here. Read → Check → Save.
-import * as D from './data.js?v=20261210135239';
-import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261210135239';
-import { bumpRevision } from './customer.js?v=20261210135239';
-import { planFromSpec } from './layout.js?v=20261210135239';
-import { addLinesToQuote } from './quote.js?v=20261210135239';
+import * as D from './data.js?v=20261210141128';
+import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261210141128';
+import { bumpRevision } from './customer.js?v=20261210141128';
+import { planFromSpec } from './layout.js?v=20261210141128';
+import { addLinesToQuote } from './quote.js?v=20261210141128';
 
 let box = null;
 let st = null; // { customerId, files:[{file, type, thumb}], text, instr }
@@ -441,8 +441,8 @@ async function save(j, lay, lines, { auto = false } = {}) {
     // a supplier quote PDF goes straight into its quote tool
     const sq = saved.files.find((f) => f && f.ftype === 'Supplier quote' && /pdf/i.test(f.mime || f.name));
     if (sq) {
-      const { openTool, toolFor } = await import('./tools.js?v=20261210135239');
-      const { showTab } = await import('./customer.js?v=20261210135239');
+      const { openTool, toolFor } = await import('./tools.js?v=20261210141128');
+      const { showTab } = await import('./customer.js?v=20261210141128');
       setTimeout(() => { showTab?.('quote'); openTool(toolFor(sq), c, [sq]); }, 400);
     }
   } catch (e) {

@@ -1,10 +1,10 @@
 // Estimate → Quote: one growing document. COST = TCRS pays. PRICE = customer pays.
-import * as D from './data.js?v=20261210135239';
+import * as D from './data.js?v=20261210141128';
 import {
   S, PRODUCTS, esc, $, $$, n, r2, money, money0, settings, lineCalc, optionCalc, quoteCalc, custQuote, custSizes, custLayouts,
   todayISO, addDays, fmtDateLong, toast, canWrite, logEvent, patchCustomer, learnedContext, stageIdx, custFiles, estRange,
-} from './core.js?v=20261210135239';
-import { modal, moveStage } from './customer.js?v=20261210135239';
+} from './core.js?v=20261210141128';
+import { modal, moveStage } from './customer.js?v=20261210141128';
 
 const KINDS = [['material', 'Material'], ['delivery', 'Delivery'], ['install', 'Installation'], ['fee', 'Fee'], ['discount', 'Discount']];
 const SEC_NOTE = {
@@ -57,7 +57,7 @@ export function renderQuote(el, c) {
     el.innerHTML = `<div class="empty"><h3>No estimate yet</h3><p>Start one here. It grows into the final quote: ranges and options first, line items once the design deposit is paid and sizes are verified.</p>
       ${canWrite() ? '<div class="row" style="justify-content:center"><button class="btn primary" type="button" id="qQuick">⚡ Quick estimate from a few sizes</button><button class="btn" type="button" id="qStart">Start a detailed estimate</button></div>' : ''}</div>`;
     $('#qStart', el)?.addEventListener('click', async () => { await ensureQuote(c); renderQuote(el, c); });
-    $('#qQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210135239'); openQuick(c); });
+    $('#qQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
     return;
   }
   const qq = live && live.q.id === q.id && dirty ? live.q : structuredClone(q);
@@ -502,18 +502,20 @@ export function openDoc(q, c) {
   }, false);
 }
 
-function downloadBlob(blob, name) {
+export function downloadBlob(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-export async function buildPdf(q, c) {
+export const buildPdf = (q, c) => htmlToPdf(docHTML(q, c));
+// Any 816px-wide customer document → letter PDF; pages break at .pdf-keep blocks.
+export async function htmlToPdf(html) {
   if (!window.html2canvas || !window.jspdf) throw new Error('PDF tools are still loading. Try again in a moment.');
   const holder = document.createElement('div');
   holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:816px;background:#fff;z-index:-1';
-  holder.innerHTML = docHTML(q, c);
+  holder.innerHTML = html;
   document.body.appendChild(holder);
   try {
     await document.fonts?.ready;

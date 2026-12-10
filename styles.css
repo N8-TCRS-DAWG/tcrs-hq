@@ -806,3 +806,5 @@ details.fold > div { padding: 0 12px 12px; }
 .tool-frame iframe { border: 0; width: 100%; height: 100%; display: block; }
 .tool-loading { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); background: #163126; color: #EEE5D8; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 @media (max-width: 640px) { .sq { flex-direction: column; align-items: stretch; } }
+.job-docs { border-color: var(--gold, #CBA070); }
+.job-docs .btn[disabled] { opacity: .45; cursor: not-allowed; }

@@ -1,8 +1,8 @@
 /* Quote tools inside HQ: opens quote/cabinets.html or quote/countertops.html (your original tools) in a
    full-screen frame, pre-loaded with the customer + supplier PDF(s) from their Files. "Save to customer"
    comes back here: the PDF goes into Files, the price onto the card, a line into History. */
-import { S, esc, $, toast, logEvent, patchCustomer, settings, money0, custFiles } from './core.js?v=20261210135239';
-import * as D from './data.js?v=20261210135239';
+import { S, esc, $, toast, logEvent, patchCustomer, settings, money0, custFiles } from './core.js?v=20261210141128';
+import * as D from './data.js?v=20261210141128';
 
 export const TOOLS = {
   cabinets: { label: 'Cabinet quote', file: 'quote/cabinets.html', icon: '🗄️' },
@@ -92,7 +92,8 @@ async function saveFromTool(c, m) {
   if (row && !S.files.some((f) => f.id === row.id)) S.files.push(row);
   // price on the card = sum of the latest saved quote per tool
   const quotes = { ...(c.data?.toolQuotes || {}) };
-  quotes[m.tool] = { number: m.number, total: t.total, cost: t.cost, profit: t.profit, markup: m.markup, at: new Date().toISOString(), file: row?.id, kind };
+  quotes[m.tool] = { number: m.number, total: t.total, cost: t.cost, profit: t.profit, markup: m.markup, at: new Date().toISOString(), file: row?.id, kind,
+    delivery: t.delivery || 0, install: t.install || 0, tax: t.tax || 0, lines: (m.lines || []).slice(0, 300) };   // lines = customer prices, for the job documents
   const est = Object.values(quotes).filter((q) => q.kind !== 'Receipt').reduce((a, q) => a + (Number(q.total) || 0), 0);
   await patchCustomer(c, { data: { ...(c.data || {}), toolQuotes: quotes }, ...(est ? { est_price: Math.round(est) } : {}) });
   await logEvent(c.id, 'system', `💾 ${summary}`);

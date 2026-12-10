@@ -1,15 +1,16 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261210135239';
+import * as D from './data.js?v=20261210141128';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
   parseLen, hasUnit,
-} from './core.js?v=20261210135239';
-import { TOOLS, supplierQuotes, savedQuotes, openTool } from './tools.js?v=20261210135239';
-import { openDrop } from './drop.js?v=20261210135239';
-import { renderLayout } from './layout.js?v=20261210135239';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261210135239';
+} from './core.js?v=20261210141128';
+import { TOOLS, supplierQuotes, savedQuotes, openTool } from './tools.js?v=20261210141128';
+import { jobPanelHTML, wireJobPanel } from './jobdoc.js?v=20261210141128';
+import { openDrop } from './drop.js?v=20261210141128';
+import { renderLayout } from './layout.js?v=20261210141128';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261210141128';
 
 let curId = null;
 let tab = 'overview';
@@ -145,7 +146,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210135239'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -215,15 +216,16 @@ function estimateTab(el, c) {
   const q = custQuote(c.id); const t = q ? quoteCalc(q, c) : null;
   const est = q && q.mode !== 'quote' && t?.total ? q : null;
   const ns = custSizes(c.id).length, nd = S.files.filter((f) => f.customer_id === c.id && /^(image\/|application\/pdf)/.test(f.mime || '') && /Layout|Rendering|Photo|Scan/.test(f.ftype)).length;
-  el.innerHTML = `<section class="panel big-choice">
+  el.innerHTML = `${jobPanelHTML(c)}<section class="panel big-choice">
       <h3>Rough estimate</h3>
       <p class="muted small">From whatever you have: a sketch, photos, a few wall lengths or sq ft. Claude fills in the sizes it can read${ns || nd ? ` (${[ns ? ns + ' size' + (ns > 1 ? 's' : '') : '', nd ? nd + ' drawing/photo' + (nd > 1 ? 's' : '') : ''].filter(Boolean).join(' + ')} on file)` : ''}; you set the markup and send a price range.</p>
       ${canWrite() ? `<button class="btn primary lg" type="button" id="eQuick">⚡ ${est ? 'Update' : 'Make'} rough estimate</button>` : ''}
       ${est ? `<div class="est-sum"><b>${money0(t.total)}</b> <span class="muted">customer price · our cost ${money0(t.cost)}</span> <button class="btn sm" type="button" id="eDoc">Open estimate PDF</button></div>` : ''}
     </section>
     <details class="fold" ${foldOpen.layout ? 'open' : ''} id="fLay"><summary><b>Layout drawing</b> <span class="small muted">optional: draw or read a layout</span></summary><div id="eLay"></div></details>`;
-  $('#eQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210135239'); openQuick(c); });
-  $('#eDoc', el)?.addEventListener('click', async () => { const { openDoc } = await import('./quote.js?v=20261210135239'); openDoc(est, c); });
+  wireJobPanel(el, c);
+  $('#eQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
+  $('#eDoc', el)?.addEventListener('click', async () => { const { openDoc } = await import('./quote.js?v=20261210141128'); openDoc(est, c); });
   $('#fLay', el).addEventListener('toggle', (e) => { foldOpen.layout = e.target.open; if (e.target.open && !$('#eLay', el).childElementCount) renderLayout($('#eLay', el), c); });
   if (foldOpen.layout) renderLayout($('#eLay', el), c);
 }
@@ -233,7 +235,7 @@ function quoteTab(el, c) {
   const sup = supplierQuotes(c), saved = savedQuotes(c);
   const q = custQuote(c.id); const oldLines = q ? q.sections.reduce((a, s) => a + s.options.reduce((b, o) => b + o.lines.length, 0), 0) : 0;
   const w = canWrite();
-  el.innerHTML = `<section class="panel big-choice">
+  el.innerHTML = `${jobPanelHTML(c)}<section class="panel big-choice">
       <h3>${sup.length ? 'Supplier quotes on file' : 'Build a quote'}</h3>
       ${sup.length ? `<div class="sq-list">${sup.map((f) => `<div class="sq"><div class="grow"><b>${TOOLS[f.tool].icon} ${esc(f.name)}</b><div class="small muted">${esc((f.summary || '').slice(0, 160))}</div></div>
           ${w ? `<button class="btn primary" type="button" data-tool="${f.tool}" data-fid="${f.id}">Build ${TOOLS[f.tool].label.toLowerCase()} →</button>` : ''}</div>`).join('')}</div>
@@ -243,6 +245,7 @@ function quoteTab(el, c) {
     </section>
     ${saved.length ? `<section class="panel"><h3>Saved quotes</h3>${saved.map((f) => `<div class="sq"><div class="grow"><a href="#" data-open="${f.id}"><b>📄 ${esc(f.name)}</b></a><div class="small muted">${esc(f.summary || '')} · ${fmtDate(f.created_at)}</div></div></div>`).join('')}</section>` : ''}
     ${oldLines ? `<details class="fold"><summary><b>Line-by-line quote (old builder)</b> <span class="small muted">${oldLines} line${oldLines > 1 ? 's' : ''}</span></summary><div id="qOld"></div></details>` : ''}`;
+  wireJobPanel(el, c);
   $$('[data-tool]', el).forEach((b) => b.addEventListener('click', () => {
     const f = b.dataset.fid ? sup.find((x) => x.id === b.dataset.fid) : null;
     openTool(b.dataset.tool, c, f ? [f] : []);
@@ -422,8 +425,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210135239'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210135239'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210141128'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210141128'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -592,4 +595,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261210135239';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261210141128';
