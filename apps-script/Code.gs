@@ -94,7 +94,7 @@ function syncPayments_(window) {
 /* ───────────────────────── PART 2: inbox sweep ───────────────────────── */
 var HQ_SWEEP_URL = 'https://sgucoasieddiorebvlrx.supabase.co/functions/v1/hq-sweep';
 var SWEEP_QUERY = '-in:spam -in:trash -in:drafts -in:chats -category:promotions -category:social -category:forums ' +
-  '-from:quickbooks@notification.intuit.com -from:(noreply OR no-reply OR donotreply OR do-not-reply OR mailer-daemon OR notifications)';
+  '-from:quickbooks@notification.intuit.com -from:(noreply OR no-reply OR donotreply OR do-not-reply OR mailer-daemon OR notifications) -subject:"TCRS-INTAKE"';
 
 /** Run once by hand: payments every 10 minutes + inbox sweep at 9am and 9pm. */
 function installAll() {
