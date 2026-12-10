@@ -80,6 +80,27 @@ Deno.serve(async (req) => {
     return json({ error: "Not allowed" }, 403);
   }
 
+  // 1b. Intake-form alerts: the script asks for new submissions, emails them to Nathan, then confirms.
+  if (body?.intakeNotify || body?.intakeNotified) {
+    const row = (await db("settings?id=eq.notify"))[0];
+    const done: string[] = row?.data?.intake || [];
+    if (Array.isArray(body.intakeNotified)) {
+      const next = [...new Set([...done, ...body.intakeNotified.map(String)])].slice(-500);
+      await db("settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=representation" }, body: JSON.stringify({ id: "notify", data: { ...(row?.data || {}), intake: next }, updated_at: new Date().toISOString() }) });
+      return json({ ok: true, marked: body.intakeNotified.length });
+    }
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const logs = (await db(`logs?select=id,customer_id,at,summary,body&src=eq.intake&at=gte.${since}&order=at.asc`)).filter((l: any) => !done.includes(l.id)).slice(0, 20);
+    const ids = [...new Set(logs.map((l: any) => l.customer_id))];
+    const cs = ids.length ? await db(`customers?select=id,name,phone,email,stage,created_at&id=in.(${ids.join(",")})`) : [];
+    return json({ items: logs.map((l: any) => {
+      const c = cs.find((x: any) => x.id === l.customer_id) || {};
+      return { id: l.id, at: l.at, name: c.name || "", phone: c.phone || "", email: c.email || "", stage: c.stage || "",
+        isNew: Math.abs(Date.parse(l.at) - Date.parse(c.created_at)) < 120000, summary: l.summary, body: l.body || "",
+        link: `https://n8-tcrs-dawg.github.io/tcrs-hq/#c-${c.id}` };
+    }) });
+  }
+
   // 2. Messages from the script: [{id, subject, date, body}]
   const msgs = Array.isArray(body?.messages) ? body.messages.slice(0, 200) : [];
 

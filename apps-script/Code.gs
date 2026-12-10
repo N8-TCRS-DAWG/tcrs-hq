@@ -29,7 +29,41 @@ function installTrigger() {
 }
 
 /** Scheduled: looks at the last 3 days each run. */
-function sync() { syncPayments_('newer_than:3d'); }
+function sync() {
+  try { notifyIntake_(); } catch (e) { Logger.log('intake alert failed: ' + e); }
+  syncPayments_('newer_than:3d');
+}
+
+/* ───────── Intake-form alerts: email Nathan for every new intake submission ───────── */
+var INTAKE_ALERT_TO = 'nathan@tcremodelingsupply.com';
+function notifyIntake_() {
+  var token = ScriptApp.getIdentityToken();
+  var r = UrlFetchApp.fetch(HQ_INGEST_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ idToken: token, intakeNotify: true }) });
+  if (r.getResponseCode() >= 300) { Logger.log('intake alert: HQ said ' + r.getContentText()); return; }
+  var items = JSON.parse(r.getContentText()).items || [];
+  var sent = [];
+  items.forEach(function (it) {
+    var who = it.name || 'Someone';
+    var subj = '[TCRS-INTAKE] ' + (it.isNew ? 'New lead: ' : 'Intake answers from ') + who;
+    var lead = it.isNew ? 'A new lead just filled out the intake form. They are on the HQ board in Intake.'
+                        : who + ' (already in HQ) just filled out the intake form. Their answers are now on their profile.';
+    var tip = 'Their answers are already in HQ: reply with a rough estimate or next step, not the intake questions.';
+    var rows = String(it.body || '').split('\n').filter(String).map(function (l) {
+      var k = l.indexOf(':'); return k > 0 ? '<tr><td style="padding:3px 12px 3px 0;color:#5D6A61;vertical-align:top;white-space:nowrap">' + esc_(l.slice(0, k)) + '</td><td style="padding:3px 0">' + esc_(l.slice(k + 1).trim()) + '</td></tr>' : '';
+    }).join('');
+    var html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#1B2620">' +
+      '<p>' + esc_(lead) + '</p><table style="border-collapse:collapse;font-size:14px">' + rows + '</table>' +
+      '<p><a href="' + it.link + '" style="background:#AE6741;color:#fff;padding:9px 14px;border-radius:6px;text-decoration:none;display:inline-block">Open ' + esc_(who) + ' in HQ</a></p>' +
+      '<p style="color:#5D6A61;font-size:12px">' + esc_(tip) + '</p></div>';
+    GmailApp.sendEmail(INTAKE_ALERT_TO, subj, lead + '\n\n' + (it.body || '') + '\n\nOpen in HQ: ' + it.link + '\n\n' + tip, { htmlBody: html, name: 'TCRS HQ' });
+    sent.push(it.id);
+  });
+  if (sent.length) UrlFetchApp.fetch(HQ_INGEST_URL, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ idToken: token, intakeNotified: sent }) });
+  Logger.log('intake alerts sent: ' + sent.length);
+}
+function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
 function syncPayments_(window) {
   var threads = GmailApp.search(QUERY + ' ' + window, 0, 200);
