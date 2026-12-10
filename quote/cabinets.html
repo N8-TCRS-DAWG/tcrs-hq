@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quote Builder · Twin Cities Remodeling & Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Geist:wght@300;400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --brand: #1a3a2e;
+  --brand-soft: #2c5443;
+  --accent: #b8893f;
+  --bg: #f7f3ec;
+  --surface: #ffffff;
+  --surface-2: #fbf8f2;
+  --border: #e5dfd3;
+  --text: #1f2421;
+  --muted: #6b6b6b;
+  --danger: #a13c2c;
+  --warning-bg: #fdf3e3;
+  --warning-text: #7a5418;
+  --warning-border: #ecd9b8;
+  --error-bg: #fdecea;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  font-family: 'Geist', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+
+/* ── Top bar ─────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 243, 236, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--brand);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+.brand-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1;
+}
+.brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  transition: opacity 0.15s, background 0.15s;
+}
+.btn:hover { opacity: 0.85; }
+.btn:active { opacity: 0.7; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 6px 10px; font-size: 12px; }
+.btn-primary {
+  background: var(--brand);
+  color: white;
+  border-color: var(--brand);
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: var(--border);
+}
+.btn-ghost { border-color: transparent; }
+.btn-ghost:hover { background: rgba(0,0,0,0.04); }
+
+/* ── Layout ──────────────────────────────────────────────────────── */
+main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 980px) {
+  main { grid-template-columns: 1fr; }
+}
+.builder { display: flex; flex-direction: column; gap: 20px; }
+.preview-wrap {
+  position: sticky;
+  top: 88px;
+}
+@media (max-width: 980px) {
+  .preview-wrap { position: static; }
+}
+
+/* ── Cards ───────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.card-head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text);
+}
+.card-head-title svg { color: var(--brand); flex-shrink: 0; }
+.card-body { padding: 20px; }
+
+/* ── Form inputs ─────────────────────────────────────────────────── */
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.input, .select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color 0.15s;
+}
+.input:focus, .select:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+.input-suffix {
+  position: relative;
+}
+.input-suffix .suffix {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.row { display: grid; gap: 12px; }
+.row-2 { grid-template-columns: 1fr 1fr; }
+.row-3 { grid-template-columns: 1fr 1fr 1fr; }
+.col-span-2 { grid-column: span 2; }
+
+/* ── Toggle ──────────────────────────────────────────────────────── */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.toggle-track {
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--border);
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  transition: transform 0.2s;
+}
+.toggle.on .toggle-track { background: var(--brand); }
+.toggle.on .toggle-thumb { transform: translateX(16px); }
+.toggle-label { font-size: 13px; }
+
+/* ── Slider ──────────────────────────────────────────────────────── */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  margin: 0;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--brand);
+  margin-top: -7px;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  transition: transform 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type="range"]::-moz-range-track {
+  height: 4px; background: var(--border); border-radius: 2px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--brand); border: none; cursor: pointer;
+}
+
+/* ── Upload zone ─────────────────────────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 36px 16px;
+  text-align: center;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.upload-zone:hover {
+  border-color: var(--brand-soft);
+}
+.upload-zone.drag-over {
+  border-color: var(--brand);
+  background: rgba(26, 58, 46, 0.05);
+}
+.upload-zone.loading {
+  cursor: wait;
+}
+.upload-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  color: white;
+}
+.upload-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--text);
+}
+.upload-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.upload-link {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.upload-last-imported {
+  display: inline-block;
+  font-size: 11px;
+  background: rgba(26,58,46,0.06);
+  color: var(--brand-soft);
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-top: 10px;
+}
+.upload-success-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--brand);
+}
+
+/* ── Pricing controls ────────────────────────────────────────────── */
+.markup-display {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.markup-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.markup-value {
+  font-family: 'Fraunces', serif;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--brand);
+  line-height: 1;
+}
+.markup-value-suffix { font-size: 14px; color: var(--muted); }
+.markup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.markup-profit { color: var(--brand); font-weight: 500; }
+
+.controls-divider {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.control-row .toggle { flex-shrink: 0; }
+.control-row .ctrl-label-input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.control-row .ctrl-label-input:focus { outline: none; }
+.control-row .ctrl-amount {
+  width: 110px;
+}
+.warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ── Customer typeahead & management ────────────────────────────── */
+.customer-search { position: relative; }
+.customer-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.10);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 30;
+}
+.customer-search-result {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.customer-search-result:hover { background: var(--surface-2); }
+.customer-search-result:last-child { border-bottom: none; }
+.customer-search-result-name { font-weight: 500; font-size: 13px; }
+.customer-search-result-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.customer-search-empty {
+  padding: 12px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.customer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+  align-items: center;
+}
+.customer-actions .status {
+  font-size: 11px;
+  margin-right: auto;
+}
+.customer-actions .status.success { color: var(--brand); }
+.customer-actions .status.error { color: var(--danger); }
+
+/* Manage customers list */
+.customer-list {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.customer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.customer-row:last-child { border-bottom: none; }
+.customer-row-info { flex: 1; min-width: 0; }
+.customer-row-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.customer-row-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.customer-empty {
+  padding: 32px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ── Document type segmented control ─────────────────────────────── */
+.seg {
+  display: inline-flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+.seg-btn.active { background: var(--brand); color: #fff; }
+
+/* Per-item markup checkbox */
+.item-markup {
+  grid-column: span 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.item-markup input[type="checkbox"] {
+  accent-color: var(--brand);
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+}
+
+/* Receipt payment lines in preview */
+.qp-balance-due {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5dfd3;
+  font-size: 15px;
+  font-weight: 600;
+  color: #a13c2c;
+}
+.qp-paid-full {
+  margin-top: 10px;
+  text-align: right;
+}
+.qp-paid-badge {
+  display: inline-block;
+  background: #eaf3ee;
+  color: #1a3a2e;
+  border: 1px solid #cfe3d8;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+/* ── Items table ─────────────────────────────────────────────────── */
+.items-list {
+  max-height: 28rem;
+  overflow-y: auto;
+}
+.empty-items {
+  padding: 48px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.item-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.item-row:last-child { border-bottom: none; }
+.item-row-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+}
+.item-section { grid-column: span 3; }
+.item-code-input { grid-column: span 6; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; }
+.item-desc { grid-column: span 12; }
+.item-qty { grid-column: span 2; text-align: right; }
+.item-unit-cost-wrap { grid-column: span 4; position: relative; }
+.item-unit-cost-wrap .currency {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.item-unit-cost { padding-left: 18px !important; text-align: right; }
+.item-line-cost {
+  grid-column: span 3;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+  padding-top: 6px;
+}
+.item-line-sale {
+  grid-column: span 3;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand);
+  padding-top: 6px;
+}
+.item-row .input { padding: 5px 8px; font-size: 11px; }
+.item-row .select { padding: 5px 8px; font-size: 11px; color: var(--muted); }
+.item-remove {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.item-remove:hover { background: var(--error-bg); color: var(--danger); }
+
+.items-footer {
+  padding: 8px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
+.items-clear {
+  font-size: 11px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  text-decoration: none;
+}
+.items-clear:hover { text-decoration: underline; }
+
+/* ── Banners ─────────────────────────────────────────────────────── */
+.banner {
+  padding: 8px 20px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.banner-error { background: var(--error-bg); color: var(--danger); }
+.banner-loading { background: var(--surface-2); color: var(--muted); }
+.banner-close {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  display: flex;
+}
+
+/* ── Paste panel ─────────────────────────────────────────────────── */
+.paste-panel {
+  padding: 14px 20px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+.paste-help { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.paste-help code {
+  background: var(--bg);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.paste-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  background: var(--bg);
+  resize: vertical;
+}
+.paste-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+.paste-status { font-size: 11px; }
+.paste-status-success { color: var(--brand); }
+.paste-status-error { color: var(--danger); }
+
+/* ── Collapsible ─────────────────────────────────────────────────── */
+.collapsible-trigger {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid transparent;
+}
+.collapsible-trigger.open { border-bottom-color: var(--border); }
+.collapsible-content {
+  padding: 20px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+.collapsible-content.open { display: flex; }
+
+/* ── Preview / printable quote ──────────────────────────────────── */
+.print-page {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+.preview-hint {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 12px;
+}
+.qp { padding: 40px 36px; color: #1f2421; font-size: 13px; }
+.qp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #1a3a2e;
+}
+.qp-letterhead { display: flex; gap: 12px; align-items: flex-start; }
+.qp-letterhead-icon {
+  width: 48px; height: 48px;
+  border-radius: 6px;
+  background: #1a3a2e;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.qp-company-name {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 19px;
+  color: #1a3a2e;
+  line-height: 1.1;
+}
+.qp-company-meta {
+  font-size: 11px;
+  color: #6b6b6b;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.qp-quote-title {
+  font-family: 'Fraunces', serif;
+  font-size: 30px;
+  font-weight: 600;
+  color: #1a3a2e;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: right;
+}
+.qp-meta-table {
+  margin-top: 12px;
+  margin-left: auto;
+  font-size: 11px;
+}
+.qp-meta-table td { padding: 1px 0; }
+.qp-meta-table td:first-child { color: #6b6b6b; padding-right: 16px; }
+.qp-meta-table td:last-child { font-weight: 500; }
+
+.qp-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+.qp-party-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #6b6b6b;
+  margin-bottom: 6px;
+}
+.qp-party { font-size: 13px; line-height: 1.5; }
+.qp-party-empty { color: #c0c0b8; font-style: italic; }
+.qp-party-name { font-weight: 500; }
+
+.qp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.qp-table thead th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #6b6b6b;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid #1a3a2e;
+}
+.qp-table th.right { text-align: right; }
+.qp-section-row td {
+  padding-top: 14px;
+  padding-bottom: 2px;
+}
+.qp-section-name {
+  font-family: 'Fraunces', serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b8893f;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.qp-row td {
+  padding: 4px 12px 4px 0;
+  vertical-align: top;
+  border-bottom: 1px solid #f0ebde;
+  line-height: 1.3;
+}
+.qp-row td:last-child { padding-right: 0; }
+.qp-code {
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  color: #6b6b6b;
+}
+.qp-row .right { text-align: right; }
+.qp-row .qty { width: 50px; text-align: right; }
+.qp-row .unit { width: 90px; text-align: right; }
+.qp-row .total { width: 90px; text-align: right; font-weight: 500; }
+
+.qp-totals {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 32px;
+}
+.qp-totals-table {
+  width: 100%;
+  max-width: 320px;
+}
+.qp-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.qp-total-row .label { color: #6b6b6b; }
+.qp-grand-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px solid #1a3a2e;
+}
+.qp-grand-total-label {
+  font-family: 'Fraunces', serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a3a2e;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.qp-grand-total-value {
+  font-family: 'Fraunces', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a3a2e;
+}
+
+.qp-footer {
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid #e5dfd3;
+  font-size: 11px;
+  color: #6b6b6b;
+  line-height: 1.6;
+}
+.qp-footer strong { color: #1f2421; }
+.qp-footer p + p { margin-top: 8px; }
+
+footer.app-footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Save indicator */
+.saved-flash { color: var(--brand) !important; }
+
+/* ── Print ───────────────────────────────────────────────────────── */
+@media print {
+  body { background: white !important; }
+  .no-print { display: none !important; }
+  main { display: block !important; padding: 0 !important; max-width: none !important; }
+  .preview-wrap { position: static !important; }
+  .print-page {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .preview-hint { display: none !important; }
+  .qp { padding: 0 !important; }
+  @page { margin: 0.5in; }
+}
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(26, 58, 46, 0.15);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+.spinner-sm {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ─────────────────────────────────────────────────────── -->
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <div class="brand-mark">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19.2 2.96c.34 1.6.34 1.6.31 4.04C19.5 14 13 18.5 11 20Z"/>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Quote Builder</div>
+        <div class="brand-sub" id="brand-sub"></div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="btn-reset">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span id="btn-reset-text">Reset</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" id="btn-save">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="btn-save-text">Save defaults</span>
+      </button>
+      <button class="btn btn-primary btn-sm" id="btn-print">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        Print / PDF
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ── Builder column ─────────────────────────────────────────────── -->
+  <div class="builder no-print">
+
+    <!-- Step 1: Upload PDF -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Start Here · Supplier PDF
+        </div>
+        <div id="upload-status"></div>
+      </div>
+      <div id="upload-error"></div>
+      <div class="card-body">
+        <div class="upload-zone" id="upload-zone" tabindex="0" role="button" aria-label="Upload PDF">
+          <div id="upload-zone-content">
+            <div class="upload-icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="upload-title" id="upload-title">Drop your supplier quote PDF here</div>
+            <div class="upload-sub">
+              or <span class="upload-link">click to browse</span> · works with any supplier format
+            </div>
+            <div id="upload-last"></div>
+          </div>
+        </div>
+        <input type="file" id="file-input" accept="application/pdf,.pdf" style="display:none">
+      </div>
+    </section>
+
+    <!-- Quote Details -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span id="doc-details-title">Quote Details</span>
+        </div>
+        <div class="seg" id="doctype-seg">
+          <button class="seg-btn active" data-type="quote">Quote</button>
+          <button class="seg-btn" data-type="receipt">Receipt</button>
+        </div>
+      </div>
+      <div class="card-body" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="row row-3">
+          <div class="field">
+            <label class="field-label" id="label-docnum">Quote #</label>
+            <input class="input" id="f-quoteNumber" />
+          </div>
+          <div class="field">
+            <label class="field-label">Date</label>
+            <input class="input" type="date" id="f-quoteDate" />
+          </div>
+          <div class="field" id="expires-field">
+            <label class="field-label">Expires</label>
+            <input class="input" type="date" id="f-expirationDate" />
+          </div>
+          <div class="field" id="payment-method-field" style="display:none;">
+            <label class="field-label">Payment method</label>
+            <select class="select" id="f-payment-method">
+              <option>Cash</option>
+              <option selected>Check</option>
+              <option>Credit Card</option>
+              <option>Bank Transfer</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="row row-2" id="payment-row" style="display:none;">
+          <div class="field">
+            <label class="field-label">Amount paid</label>
+            <input class="input" type="number" min="0" step="0.01" id="f-payment-amount" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label class="field-label">Reference (check #, last 4, etc.)</label>
+            <input class="input" id="f-payment-reference" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="field" style="position: relative;">
+          <label class="field-label">Load saved customer</label>
+          <div class="customer-search">
+            <input class="input" id="f-customer-search" placeholder="Type a name or email to find a saved customer..." autocomplete="off" />
+            <div class="customer-search-dropdown" id="customer-search-dropdown" style="display:none;"></div>
+          </div>
+        </div>
+        <div class="row row-2">
+          <div class="field">
+            <label class="field-label">Customer name</label>
+            <input class="input" id="f-customer-name" />
+          </div>
+          <div class="field">
+            <label class="field-label">Phone</label>
+            <input class="input" id="f-customer-phone" />
+          </div>
+          <div class="field">
+            <label class="field-label">Address</label>
+            <input class="input" id="f-customer-addressLine1" placeholder="Street" />
+          </div>
+          <div class="field">
+            <label class="field-label">City, State ZIP</label>
+            <input class="input" id="f-customer-addressLine2" />
+          </div>
+          <div class="field col-span-2">
+            <label class="field-label">Email</label>
+            <input class="input" id="f-customer-email" />
+          </div>
+        </div>
+        <div class="customer-actions">
+          <span class="status" id="customer-save-status"></span>
+          <button class="btn btn-ghost btn-sm" id="btn-customer-clear">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Clear customer
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-customer-save">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span id="btn-customer-save-text">Save customer</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          Pricing
+        </div>
+      </div>
+      <div class="card-body">
+        <div>
+          <div class="markup-display">
+            <div class="markup-label">Markup on supplier cost</div>
+            <div>
+              <span class="markup-value" id="markup-value">35</span><span class="markup-value-suffix">%</span>
+            </div>
+          </div>
+          <input type="range" min="0" max="300" step="1" id="f-markup" value="35" />
+          <div style="display:flex; justify-content:space-between; font-size:11px; color: var(--muted); margin-top:4px;">
+            <span>0% (our cost)</span><span>150%</span><span>300% (4× cost)</span>
+          </div>
+          <div class="markup-meta" id="markup-meta"></div>
+        </div>
+
+        <div class="controls-divider">
+          <!-- Delivery -->
+          <div class="control-row">
+            <button class="toggle on" id="t-delivery" aria-pressed="true">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </button>
+            <input class="ctrl-label-input" id="f-deliveryLabel" value="Delivery" />
+            <div class="input-suffix ctrl-amount">
+              <input class="input" type="number" id="f-deliveryAmount" value="350" min="0" step="1" />
+              <span class="suffix">$</span>
+            </div>
+          </div>
+          <!-- Install -->
+          <div class="control-row">
+            <button class="toggle" id="t-install" aria-pressed="false">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </button>
+            <input class="ctrl-label-input" id="f-installLabel" value="Installation" />
+            <div class="input-suffix ctrl-amount">
+              <input class="input" type="number" id="f-installAmount" value="0" min="0" step="1" />
+              <span class="suffix">$</span>
+            </div>
+          </div>
+          <!-- Tax -->
+          <div class="control-row">
+            <button class="toggle on" id="t-tax" aria-pressed="true">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </button>
+            <span class="ctrl-label-input" style="cursor: default;">Sales tax</span>
+            <div class="input-suffix ctrl-amount">
+              <input class="input" type="number" id="f-taxRate" value="8.375" min="0" step="0.001" />
+              <span class="suffix">%</span>
+            </div>
+          </div>
+          <div id="tax-warning"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Line items -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span id="items-count">Line Items</span>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn btn-ghost btn-sm" id="btn-paste-toggle">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            Paste text
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-add-item">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add
+          </button>
+        </div>
+      </div>
+      <div id="paste-panel" style="display:none;"></div>
+      <div class="items-list" id="items-list"></div>
+      <div class="items-footer" id="items-footer" style="display:none;">
+        <button class="items-clear" id="btn-clear-items">Clear all</button>
+      </div>
+    </section>
+
+    <!-- Manage Customers -->
+    <section class="card">
+      <button class="collapsible-trigger" id="customers-trigger">
+        <span class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="customers-count-label">Saved Customers</span>
+        </span>
+        <svg id="customers-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="collapsible-content" id="customers-content" style="padding: 0;">
+        <div class="customer-list" id="customer-list"></div>
+      </div>
+    </section>
+
+    <!-- Company Info -->
+    <section class="card">
+      <button class="collapsible-trigger" id="company-trigger">
+        <span class="card-head-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Your Company Info
+        </span>
+        <svg id="company-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="collapsible-content" id="company-content">
+        <div class="field">
+          <label class="field-label">Company name</label>
+          <input class="input" id="f-company-name" />
+        </div>
+        <div class="row row-2">
+          <div class="field">
+            <label class="field-label">Address</label>
+            <input class="input" id="f-company-addressLine1" />
+          </div>
+          <div class="field">
+            <label class="field-label">City, State ZIP</label>
+            <input class="input" id="f-company-addressLine2" />
+          </div>
+          <div class="field">
+            <label class="field-label">Phone</label>
+            <input class="input" id="f-company-phone" />
+          </div>
+          <div class="field">
+            <label class="field-label">Email</label>
+            <input class="input" id="f-company-email" />
+          </div>
+          <div class="field">
+            <label class="field-label">Website</label>
+            <input class="input" id="f-company-web" />
+          </div>
+          <div class="field">
+            <label class="field-label">Contact / Salesperson</label>
+            <input class="input" id="f-company-contactName" />
+          </div>
+        </div>
+        <p style="font-size:11px; color: var(--muted);">Click <em>Save defaults</em> at the top to remember this for next time.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ── Preview column ─────────────────────────────────────────────── -->
+  <div class="preview-wrap">
+    <div class="print-page" id="preview"></div>
+    <div class="preview-hint no-print">Live preview — click <strong>Print / PDF</strong> to export</div>
+  </div>
+</main>
+
+<footer class="app-footer no-print" id="app-footer"></footer>
+
+<script>
+'use strict';
+
+// ──────────────────────────────────────────────────────────────────────────
+// Defaults
+// ──────────────────────────────────────────────────────────────────────────
+const DEFAULT_COMPANY = {
+  name: 'Twin Cities Remodeling & Supply LLC',
+  addressLine1: '5350 Hwy 61 N, Unit 5 / Dock C',
+  addressLine2: 'White Bear Lake MN 55110',
+  phone: '(612) 709-1920',
+  email: 'trevor@tcremodelingsupply.com',
+  web: 'www.tcremodelingsupply.com',
+  contactName: 'Trevor Susla',
+};
+
+const DEFAULT_SETTINGS = {
+  markupPct: 35,
+  taxRatePct: 8.375,
+  taxEnabled: true,
+  deliveryEnabled: true,
+  deliveryAmount: 350,
+  installEnabled: false,
+  installAmount: 0,
+  installLabel: 'Installation',
+  deliveryLabel: 'Delivery',
+};
+
+const DEFAULT_CUSTOMER = {
+  name: '', addressLine1: '', addressLine2: '', phone: '', email: '',
+};
+
+const SECTIONS = ['Kitchen', 'Bathroom', 'Vanities', 'Laundry', 'Accessories', 'Other'];
+
+// ──────────────────────────────────────────────────────────────────────────
+// State
+// ──────────────────────────────────────────────────────────────────────────
+let nextItemId = 1;
+const state = {
+  quoteNumber: '',
+  quoteDate: '',
+  expirationDate: '',
+  company: { ...DEFAULT_COMPANY },
+  customer: { ...DEFAULT_CUSTOMER },
+  customers: [],
+  items: [],
+  settings: { ...DEFAULT_SETTINGS },
+  docType: 'quote',
+  payment: { method: 'Check', amountPaid: '', reference: '' },
+  ui: {
+    pdfLoading: false,
+    pdfError: null,
+    lastImported: null,
+    pasteOpen: false,
+    companyOpen: false,
+    customersOpen: false,
+    customerSearchOpen: false,
+  },
+};
+
+// ──────────────────────────────────────────────────────────────────────────
+// Helpers
+// ──────────────────────────────────────────────────────────────────────────
+function fmt(n) { return (Number(n) || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' }); }
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function inDaysISO(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Supplier text parser (regex-based)
+// ──────────────────────────────────────────────────────────────────────────
+function parseSupplierText(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const items = [];
+  let currentSection = 'Kitchen';
+
+  for (const raw of lines) {
+    const lower = raw.toLowerCase();
+
+    const sectionMatch = raw.match(/[-–]\s*([a-z]+)\s*[-–]/i);
+    if (sectionMatch && (raw.includes('***') || raw.startsWith('-'))) {
+      const sec = sectionMatch[1].trim();
+      const cap = sec.charAt(0).toUpperCase() + sec.slice(1).toLowerCase();
+      currentSection = SECTIONS.includes(cap) ? cap : 'Other';
+      continue;
+    }
+
+    if (
+      lower.includes('total') || lower.includes('subtotal') ||
+      lower.includes('continued') || lower.includes('page:') ||
+      lower.includes('order no') || lower.includes('order date') ||
+      lower.includes('expiration') || lower.includes('customer') ||
+      (lower.includes('terms') && !lower.includes('terms ')) ||
+      lower.includes('ship via') || lower.includes('bill to') ||
+      lower.includes('ship to') || lower.includes('salesperson') ||
+      (lower.includes('description') && lower.includes('qty')) ||
+      lower.startsWith('item') || lower.startsWith('***') ||
+      lower.includes('weight') || lower.includes('volume') ||
+      lower.includes('freight') || lower.startsWith('tax')
+    ) continue;
+
+    // Pattern A: code desc qty $price disc% ext
+    // Pattern B: code desc qty $price ext (no discount, e.g. ASSEMBLY)
+    const patternA = /^(\S+)\s+(.+?)\s+(\d+)\s+\$?([\d,]+\.\d{2})\s+(\d{1,2})%\s+([\d,]+\.\d{2})\s*$/;
+    const patternB = /^(\S+)\s+(.+?)\s+(\d+)\s+\$?([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s*$/;
+
+    let m = raw.match(patternA);
+    let extPrice, qty, code, desc;
+    if (m) { [, code, desc, qty, , , extPrice] = m; }
+    else {
+      m = raw.match(patternB);
+      if (m) { [, code, desc, qty, , extPrice] = m; }
+    }
+    if (!m) continue;
+
+    const qtyNum = parseInt(qty, 10);
+    const ext = parseFloat(extPrice.replace(/,/g, ''));
+    if (qtyNum > 0 && ext >= 0) {
+      items.push({
+        id: nextItemId++,
+        section: currentSection,
+        code: code.trim(),
+        description: desc.trim().replace(/\*+/g, '').replace(/SPECIALTY\s*\.+/gi, '').trim(),
+        qty: qtyNum,
+        unitCost: +(ext / qtyNum).toFixed(2),
+        applyMarkup: true,
+      });
+    }
+  }
+  return items;
+}
+
+// Parse a quote/receipt PDF generated by THIS tool (or earlier versions of it).
+// Item rows look like: CODE DESCRIPTION QTY $UNIT $TOTAL
+// Prices are customer-facing sale prices, so items import with markup OFF.
+// Robustness notes: printed PDFs render CSS-uppercased text as capitals, and
+// print engines often split letter-spaced text into individual glyphs
+// ("KITCHEN" → "K I T C H E N"), so matching is case- and space-insensitive.
+function parseToolQuote(lines) {
+  const items = [];
+  let currentSection = 'Kitchen';
+  const result = { items, delivery: null, install: null, taxRate: null };
+
+  const itemPattern = /^(\S+)\s+(.+?)\s+(\d+)\s+\$\s*([\d,]+\.\d{2})\s+\$\s*([\d,]+\.\d{2})\s*$/;
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    const squished = line.toLowerCase().replace(/\s+/g, '');
+
+    // Section header: a line that is exactly one of our section names
+    // (compare space-insensitively to survive glyph-split extraction)
+    const sec = SECTIONS.find(s => s.toLowerCase() === squished);
+    if (sec) { currentSection = sec; continue; }
+
+    // Totals lines we want to carry over
+    let m = line.match(/^Delivery\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.delivery = parseFloat(m[1].replace(/,/g, '')); continue; }
+    m = line.match(/^Installation\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.install = parseFloat(m[1].replace(/,/g, '')); continue; }
+    m = line.match(/^Sales tax \(([\d.]+)%\)\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.taxRate = parseFloat(m[1]); continue; }
+
+    // Skip totals/header/footer noise (space-insensitive)
+    if (
+      squished.startsWith('subtotal') || squished.startsWith('total') ||
+      squished.startsWith('amountpaid') || squished.startsWith('balancedue') ||
+      squished.includes('preparedfor') || squished.includes('preparedby') ||
+      squished.includes('terms:') || squished.includes('payment:') ||
+      squished.includes('thankyou') || squished.includes('paidinfull') ||
+      (squished.includes('item') && squished.includes('description') && squished.includes('qty'))
+    ) continue;
+
+    m = line.match(itemPattern);
+    if (!m) continue;
+    const [, code, desc, qtyStr, unitStr] = m;
+    const qty = parseInt(qtyStr, 10);
+    const unitSale = parseFloat(unitStr.replace(/,/g, ''));
+    if (qty > 0 && unitSale >= 0) {
+      items.push({
+        id: nextItemId++,
+        section: currentSection,
+        code: code.trim(),
+        description: desc.trim(),
+        qty,
+        unitCost: unitSale,   // sale price becomes the pass-through price
+        applyMarkup: false,   // never re-apply markup on re-import
+      });
+    }
+  }
+  return result;
+}
+
+// Last-resort parser for PDFs whose text extracts one table CELL per line
+// (common with some print engines and PDF viewers — copy/paste from those
+// PDFs produces the same fragmentation). Reconstructs logical rows by
+// joining short runs of consecutive lines, and only accepts an item when
+// the math checks out (qty × unit ≈ line total), so footer sentences and
+// stray amounts can't produce false items.
+function reflowParseToolQuote(lines) {
+  const items = [];
+  let currentSection = 'Kitchen';
+  const result = { items, delivery: null, install: null, taxRate: null };
+
+  const itemRe = /^(\S+)\s+(.+?)\s+(\d+)\s+\$\s*([\d,]+\.\d{2})\s+\$\s*([\d,]+\.\d{2})$/;
+  const deliveryRe = /^Delivery\s+\$\s*([\d,]+\.\d{2})$/i;
+  const installRe = /^Installation\s+\$\s*([\d,]+\.\d{2})$/i;
+  const taxRe = /^Sales tax \(([\d.]+)%\)\s+\$\s*([\d,]+\.\d{2})$/i;
+
+  const squish = s => s.toLowerCase().replace(/\s+/g, '');
+  const isNoise = sq =>
+    sq.startsWith('subtotal') || sq.startsWith('total') ||
+    sq.startsWith('amountpaid') || sq.startsWith('balancedue') ||
+    sq.includes('preparedfor') || sq.includes('preparedby') ||
+    sq.includes('terms:') || sq.includes('payment:') ||
+    sq.includes('thankyou') || sq.includes('paidinfull') ||
+    (sq.includes('item') && sq.includes('description') && sq.includes('qty'));
+
+  const trimmed = lines.map(l => l.trim());
+  const kind = trimmed.map(l => {
+    if (!l) return 'empty';
+    const sq = squish(l);
+    if (SECTIONS.some(s => s.toLowerCase() === sq)) return 'section';
+    if (isNoise(sq)) return 'noise';
+    return 'text';
+  });
+
+  const MAXW = 8; // max consecutive lines that can form one logical row
+  let i = 0;
+  while (i < trimmed.length) {
+    if (kind[i] === 'empty' || kind[i] === 'noise') { i++; continue; }
+    if (kind[i] === 'section') {
+      const sq = squish(trimmed[i]);
+      currentSection = SECTIONS.find(s => s.toLowerCase() === sq) || currentSection;
+      i++; continue;
+    }
+
+    let consumed = 0;
+    for (let w = 1; w <= MAXW && i + w <= trimmed.length; w++) {
+      // A logical row never spans a section header or totals/footer line
+      if (w > 1 && kind[i + w - 1] !== 'text') break;
+      const joined = trimmed.slice(i, i + w).filter(Boolean).join(' ');
+
+      let m = joined.match(itemRe);
+      if (m) {
+        const qty = parseInt(m[3], 10);
+        const unit = parseFloat(m[4].replace(/,/g, ''));
+        const total = parseFloat(m[5].replace(/,/g, ''));
+        if (qty > 0 && Math.abs(unit * qty - total) < 0.02) {
+          items.push({
+            id: nextItemId++,
+            section: currentSection,
+            code: m[1].trim(),
+            description: m[2].trim(),
+            qty,
+            unitCost: unit,
+            applyMarkup: false,
+          });
+          consumed = w; break;
+        }
+        // Amounts don't reconcile — likely a bad join; keep widening
+      }
+      m = joined.match(deliveryRe);
+      if (m) { result.delivery = parseFloat(m[1].replace(/,/g, '')); consumed = w; break; }
+      m = joined.match(installRe);
+      if (m) { result.install = parseFloat(m[1].replace(/,/g, '')); consumed = w; break; }
+      m = joined.match(taxRe);
+      if (m) { result.taxRate = parseFloat(m[1]); consumed = w; break; }
+    }
+    i += consumed || 1;
+  }
+  return result;
+}
+
+// Parser for EARLIER tool versions whose rows show a single price column:
+//   CODE DESCRIPTION QTY $UNIT
+// (No line-total column, so no math cross-check is possible.) The single
+// dollar amount is the customer-facing unit price, so markup imports OFF.
+// Strips a duplicated leading code from the description when present.
+function parseToolQuoteSinglePrice(lines) {
+  const items = [];
+  let currentSection = 'Kitchen';
+  const result = { items, delivery: null, install: null, taxRate: null };
+
+  // CODE  DESC  QTY  $UNIT   (exactly one trailing dollar amount)
+  const rowRe = /^(\S+)\s+(.+?)\s+(\d+)\s+\$\s*([\d,]+\.\d{2})$/;
+
+  const squish = s => s.toLowerCase().replace(/\s+/g, '');
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const sq = squish(line);
+
+    const sec = SECTIONS.find(s => s.toLowerCase() === sq);
+    if (sec) { currentSection = sec; continue; }
+
+    let m = line.match(/^Delivery\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.delivery = parseFloat(m[1].replace(/,/g, '')); continue; }
+    m = line.match(/^Installation\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.install = parseFloat(m[1].replace(/,/g, '')); continue; }
+    m = line.match(/^Sales tax \(([\d.]+)%\)\s+\$\s*([\d,]+\.\d{2})$/i);
+    if (m) { result.taxRate = parseFloat(m[1]); continue; }
+
+    if (
+      sq.startsWith('subtotal') || sq.startsWith('total') ||
+      sq.startsWith('amountpaid') || sq.startsWith('balancedue') ||
+      sq.includes('preparedfor') || sq.includes('preparedby') ||
+      sq.includes('terms:') || sq.includes('payment:') ||
+      sq.includes('thankyou') || sq.includes('paidinfull') ||
+      sq.includes('validthrough') || sq.includes('pricingsubject') ||
+      (sq.includes('item') && sq.includes('description') && sq.includes('qty'))
+    ) continue;
+
+    m = line.match(rowRe);
+    if (!m) continue;
+    const code = m[1].trim();
+    let desc = m[2].trim();
+    const qty = parseInt(m[3], 10);
+    const unit = parseFloat(m[4].replace(/,/g, ''));
+
+    // Strip a duplicated leading code from the description
+    // e.g. "B8//BF3 B8//BF3 (3" BASE FILLER)" → "(3" BASE FILLER)"
+    if (desc.startsWith(code + ' ')) desc = desc.slice(code.length + 1).trim();
+
+    if (qty > 0 && unit >= 0) {
+      items.push({
+        id: nextItemId++,
+        section: currentSection,
+        code,
+        description: desc,
+        qty,
+        unitCost: unit,
+        applyMarkup: false,
+      });
+    }
+  }
+  return result;
+}
+
+// Apply a parsed tool-generated quote/receipt to the current state.
+function applyToolImport(parsed, lines, text) {
+  state.items = parsed.items;
+
+  // Carry over delivery / installation / tax so totals match the original.
+  state.settings.deliveryEnabled = parsed.delivery != null && parsed.delivery > 0;
+  if (parsed.delivery != null) state.settings.deliveryAmount = parsed.delivery;
+  if (parsed.install != null && parsed.install > 0) {
+    state.settings.installEnabled = true;
+    state.settings.installAmount = parsed.install;
+    state.settings.taxEnabled = false;
+  } else if (parsed.taxRate != null) {
+    state.settings.taxEnabled = true;
+    state.settings.taxRatePct = parsed.taxRate;
+    state.settings.installEnabled = false;
+  } else {
+    state.settings.taxEnabled = false;
+    state.settings.installEnabled = false;
+  }
+
+  const num = extractQuoteNumberFromText(lines);
+  if (num) state.quoteNumber = num;
+  state.quoteDate = todayISO();
+  state.expirationDate = inDaysISO(30);
+
+  // Recognize the customer from the saved customer list (email, then name)
+  const matched = matchSavedCustomer(text);
+  if (matched) {
+    state.customer = {
+      name: matched.name || '',
+      email: matched.email || '',
+      phone: matched.phone || '',
+      addressLine1: matched.addressLine1 || '',
+      addressLine2: matched.addressLine2 || '',
+    };
+  }
+  populateFormFields();
+}
+
+// Shared import pipeline for PDF-extracted lines or pasted text.
+// Detection is whitespace-insensitive because print engines split
+// letter-spaced text into glyphs (e.g. "Prepared for" → "P r e p a r e d f o r").
+function importParsedDocument(lines) {
+  const text = lines.join('\n');
+  const squished = text.toLowerCase().replace(/\s+/g, '');
+  const companySquish = (state.company.name || '').toLowerCase().replace(/\s+/g, '');
+
+  const toolSignals =
+    (squished.includes('preparedfor') && squished.includes('preparedby')) ||
+    (companySquish.length >= 6 && squished.includes(companySquish)) ||
+    squished.includes('subtotal');
+
+  if (toolSignals) {
+    const toolParsed = parseToolQuote(lines);
+    if (toolParsed.items.length > 0) {
+      applyToolImport(toolParsed, lines, text);
+      return { ok: true, mode: 'tool', count: toolParsed.items.length };
+    }
+    // Earlier version: single price column (CODE DESC QTY $UNIT)
+    const singleParsed = parseToolQuoteSinglePrice(lines);
+    if (singleParsed.items.length > 0) {
+      applyToolImport(singleParsed, lines, text);
+      return { ok: true, mode: 'tool-single', count: singleParsed.items.length };
+    }
+  }
+
+  const supplierItems = parseSupplierText(text);
+  if (supplierItems.length > 0) {
+    state.items = supplierItems;
+    const num = extractQuoteNumberFromText(lines);
+    if (num) state.quoteNumber = num;
+    populateFormFields();
+    return { ok: true, mode: 'supplier', count: supplierItems.length };
+  }
+
+  // Rescue pass: tool-format rows are unambiguous ($ on BOTH amounts, which
+  // supplier quotes never have), so try them even when document signals
+  // were mangled by the print engine.
+  const rescue = parseToolQuote(lines);
+  if (rescue.items.length > 0) {
+    applyToolImport(rescue, lines, text);
+    return { ok: true, mode: 'tool', count: rescue.items.length };
+  }
+
+  // Final attempt: reconstruct rows from cell-per-line fragmented text.
+  const reflow = reflowParseToolQuote(lines);
+  if (reflow.items.length > 0) {
+    applyToolImport(reflow, lines, text);
+    return { ok: true, mode: 'tool-reflow', count: reflow.items.length };
+  }
+
+  // Rescue: earlier single-price format, even without clear tool signals.
+  // Safe because these rows have exactly one $ amount and a valid qty;
+  // supplier rows carry a discount % and second amount, so they won't match.
+  const single = parseToolQuoteSinglePrice(lines);
+  if (single.items.length > 0) {
+    applyToolImport(single, lines, text);
+    return { ok: true, mode: 'tool-single', count: single.items.length };
+  }
+
+  return { ok: false };
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// PDF.js — extract lines by Y-coordinate clustering
+// ──────────────────────────────────────────────────────────────────────────
+async function extractLinesFromPdf(arrayBuffer) {
+  // Configure worker
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  } else {
+    throw new Error('PDF parser not loaded. Check your internet connection.');
+  }
+
+  const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+  const pdf = await loadingTask.promise;
+  const allLines = [];
+
+  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+    const page = await pdf.getPage(pageNum);
+    const content = await page.getTextContent();
+
+    // Cluster items by Y coordinate (within 3 units)
+    const buckets = []; // { y, items[] }
+    for (const item of content.items) {
+      if (!item.transform) continue;
+      const y = item.transform[5];
+      let bucket = buckets.find(b => Math.abs(b.y - y) < 3);
+      if (!bucket) {
+        bucket = { y, items: [] };
+        buckets.push(bucket);
+      }
+      bucket.items.push(item);
+    }
+
+    // Sort buckets top-to-bottom (PDF y increases upward)
+    buckets.sort((a, b) => b.y - a.y);
+
+    for (const b of buckets) {
+      // Sort items left-to-right by X
+      b.items.sort((a, c) => a.transform[4] - c.transform[4]);
+      const text = b.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+      if (text) allLines.push(text);
+    }
+  }
+
+  return allLines;
+}
+
+// Extract the supplier's order/quote number from PDF text.
+// Looks for "Order No.: QT018922", "Quote #: ...", "Order Number: ...", etc.
+// Falls back to any QT-prefixed code (J&K format) if no labeled match found.
+function extractQuoteNumberFromText(lines) {
+  // Search line-by-line for an explicit "Order No.: XYZ" pattern
+  for (const line of lines) {
+    const m = line.match(/(?:Order|Quote|Invoice|Receipt)\s*(?:No\.?|Number|#)\s*[:\.]?\s*([A-Z0-9][A-Z0-9-]{2,})/i);
+    if (m) return m[1].trim();
+  }
+  // Fallback: any QT-prefixed code anywhere in the document (J&K signature)
+  const text = lines.join(' ');
+  const m = text.match(/\b(QT\d{4,})\b/);
+  if (m) return m[1];
+  return null;
+}
+
+async function handlePdfFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+    setUi({ pdfError: 'Please upload a PDF file.' });
+    return;
+  }
+  setUi({ pdfError: null, pdfLoading: true });
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const lines = await extractLinesFromPdf(arrayBuffer);
+
+    // Scanned / image-only PDFs have little or no extractable text
+    const textChars = lines.join('').replace(/\s+/g, '').length;
+    if (lines.length < 3 || textChars < 40) {
+      throw new Error(
+        "This PDF doesn't contain readable text — it may be scanned or image-based. " +
+        'Re-save the original via Print → Save as PDF, or use "Paste text".'
+      );
+    }
+
+    const res = importParsedDocument(lines);
+    if (!res.ok) {
+      console.log('Quote Builder — no line items recognized. Extracted lines:', lines);
+      throw new Error(
+        'No line items recognized. This tool reads J&K supplier quotes and quotes/receipts made with this tool. ' +
+        'Try the "Paste text" option. (Press F12 → Console to see the raw text read from the PDF.)'
+      );
+    }
+
+    setUi({
+      pdfLoading: false,
+      lastImported: { filename: file.name, count: res.count },
+    });
+    renderAll();
+  } catch (err) {
+    setUi({ pdfLoading: false, pdfError: err.message || 'Failed to parse PDF.' });
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Computed totals
+// ──────────────────────────────────────────────────────────────────────────
+function compute() {
+  const markupMult = 1 + (Number(state.settings.markupPct) || 0) / 100;
+  const lineRows = state.items.map(it => {
+    const applyMk = it.applyMarkup !== false;
+    const lineCost = (Number(it.unitCost) || 0) * (Number(it.qty) || 0);
+    const unitSale = applyMk
+      ? +((Number(it.unitCost) || 0) * markupMult).toFixed(2)
+      : +(Number(it.unitCost) || 0).toFixed(2);
+    const lineSale = +(unitSale * (Number(it.qty) || 0)).toFixed(2);
+    return { ...it, lineCost, unitSale, lineSale };
+  });
+  const goodsSale = lineRows.reduce((s, r) => s + r.lineSale, 0);
+  const goodsCost = lineRows.reduce((s, r) => s + r.lineCost, 0);
+  const delivery = state.settings.deliveryEnabled ? Number(state.settings.deliveryAmount) || 0 : 0;
+  const install = state.settings.installEnabled ? Number(state.settings.installAmount) || 0 : 0;
+  const tax = state.settings.taxEnabled
+    ? +((goodsSale * (Number(state.settings.taxRatePct) || 0)) / 100).toFixed(2) : 0;
+  const total = +(goodsSale + delivery + install + tax).toFixed(2);
+  const profit = +(goodsSale - goodsCost).toFixed(2);
+  const paid = Number(state.payment.amountPaid) || 0;
+  const balance = +(total - paid).toFixed(2);
+  return { lineRows, goodsSale, goodsCost, delivery, install, tax, total, profit, paid, balance };
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Persistence
+// ──────────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'tcremodeling_quote_builder_v1';
+
+function saveDefaults() {
+  try {
+    const data = { company: state.company, settings: state.settings };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    console.warn('Could not save defaults:', e);
+    return false;
+  }
+}
+
+function loadDefaults() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.company) state.company = { ...DEFAULT_COMPANY, ...data.company };
+    if (data.settings) state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+  } catch (e) { console.warn('Could not load defaults:', e); }
+}
+
+// ── Customer database ─────────────────────────────────────────────────
+const CUSTOMERS_KEY = 'tcremodeling_customers_v1';
+
+function loadCustomers() {
+  try {
+    const raw = localStorage.getItem(CUSTOMERS_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.customers)) state.customers = data.customers;
+  } catch (e) { console.warn('Could not load customers:', e); }
+}
+
+function persistCustomers() {
+  try {
+    localStorage.setItem(CUSTOMERS_KEY, JSON.stringify({ customers: state.customers }));
+    return true;
+  } catch (e) { console.warn('Could not save customers:', e); return false; }
+}
+
+function normalizeEmail(s) { return (s || '').trim().toLowerCase(); }
+
+function isValidEmail(s) {
+  const t = (s || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t);
+}
+
+// Save current customer fields into the customer database.
+// Match by email (case-insensitive). Returns { ok, action, name, error }.
+function saveCurrentCustomer() {
+  const c = state.customer;
+  if (!c.name || !c.name.trim()) {
+    return { ok: false, error: 'Customer name is required.' };
+  }
+  if (!isValidEmail(c.email)) {
+    return { ok: false, error: 'A valid email is required to save (used to match duplicates).' };
+  }
+  const now = new Date().toISOString();
+  const key = normalizeEmail(c.email);
+  const existing = state.customers.find(x => normalizeEmail(x.email) === key);
+  if (existing) {
+    Object.assign(existing, {
+      name: c.name.trim(),
+      email: c.email.trim(),
+      phone: (c.phone || '').trim(),
+      addressLine1: (c.addressLine1 || '').trim(),
+      addressLine2: (c.addressLine2 || '').trim(),
+      updatedAt: now,
+    });
+    persistCustomers();
+    return { ok: true, action: 'updated', name: existing.name };
+  }
+  const created = {
+    id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: c.name.trim(),
+    email: c.email.trim(),
+    phone: (c.phone || '').trim(),
+    addressLine1: (c.addressLine1 || '').trim(),
+    addressLine2: (c.addressLine2 || '').trim(),
+    createdAt: now,
+    updatedAt: now,
+  };
+  state.customers.push(created);
+  persistCustomers();
+  return { ok: true, action: 'saved', name: created.name };
+}
+
+function loadCustomerIntoForm(id) {
+  const c = state.customers.find(x => x.id === id);
+  if (!c) return;
+  state.customer = {
+    name: c.name || '',
+    email: c.email || '',
+    phone: c.phone || '',
+    addressLine1: c.addressLine1 || '',
+    addressLine2: c.addressLine2 || '',
+  };
+  populateCustomerFields();
+  closeCustomerSearch();
+  renderManageCustomers();
+  renderPreview();
+}
+
+function deleteCustomer(id) {
+  state.customers = state.customers.filter(c => c.id !== id);
+  persistCustomers();
+  renderManageCustomers();
+  renderCustomerSearchResults();
+}
+
+function clearCustomerForm() {
+  state.customer = { ...DEFAULT_CUSTOMER };
+  populateCustomerFields();
+  renderPreview();
+}
+
+function populateCustomerFields() {
+  $('f-customer-name').value = state.customer.name;
+  $('f-customer-phone').value = state.customer.phone;
+  $('f-customer-addressLine1').value = state.customer.addressLine1;
+  $('f-customer-addressLine2').value = state.customer.addressLine2;
+  $('f-customer-email').value = state.customer.email;
+}
+
+// Look for a saved customer's email (preferred) or name anywhere in PDF text.
+// Used to auto-fill customer info when re-importing a tool-generated quote.
+function matchSavedCustomer(fullText) {
+  const t = fullText.toLowerCase();
+  let found = state.customers.find(c => c.email && t.includes(c.email.toLowerCase()));
+  if (!found) {
+    found = state.customers.find(c =>
+      c.name && c.name.trim().length >= 4 && t.includes(c.name.trim().toLowerCase())
+    );
+  }
+  return found || null;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// UI helpers
+// ──────────────────────────────────────────────────────────────────────────
+function setUi(patch) {
+  Object.assign(state.ui, patch);
+  renderUploadCard();
+}
+
+function $(id) { return document.getElementById(id); }
+
+// ──────────────────────────────────────────────────────────────────────────
+// Render: Upload card
+// ──────────────────────────────────────────────────────────────────────────
+function renderUploadCard() {
+  const zone = $('upload-zone');
+  const content = $('upload-zone-content');
+  const errorEl = $('upload-error');
+  const statusEl = $('upload-status');
+
+  if (state.ui.pdfError) {
+    errorEl.innerHTML = `
+      <div class="banner banner-error">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span style="flex:1;">${escapeHtml(state.ui.pdfError)}</span>
+        <button class="banner-close" id="dismiss-error" aria-label="Dismiss">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>`;
+    $('dismiss-error').addEventListener('click', () => setUi({ pdfError: null }));
+  } else {
+    errorEl.innerHTML = '';
+  }
+
+  if (state.ui.lastImported && !state.ui.pdfLoading) {
+    statusEl.innerHTML = `
+      <span class="upload-success-badge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        ${state.ui.lastImported.count} items imported
+      </span>`;
+  } else {
+    statusEl.innerHTML = '';
+  }
+
+  zone.classList.toggle('loading', state.ui.pdfLoading);
+
+  if (state.ui.pdfLoading) {
+    content.innerHTML = `
+      <div class="spinner" style="margin-bottom: 12px;"></div>
+      <div class="upload-title" style="font-size:14px;">Reading PDF and extracting line items…</div>
+      <div class="upload-sub">Usually takes just a couple seconds</div>`;
+  } else {
+    const title = state.ui.lastImported
+      ? 'Drop another PDF to start a new quote'
+      : 'Drop your supplier quote PDF here';
+    const lastBadge = state.ui.lastImported
+      ? `<div class="upload-last-imported">Last import: ${escapeHtml(state.ui.lastImported.filename)}</div>`
+      : '';
+    content.innerHTML = `
+      <div class="upload-icon-wrap">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="upload-title">${title}</div>
+      <div class="upload-sub">or <span class="upload-link">click to browse</span> · works with any supplier format</div>
+      ${lastBadge}`;
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Render: Items list
+// ──────────────────────────────────────────────────────────────────────────
+function renderItemsList() {
+  const list = $('items-list');
+  const footer = $('items-footer');
+  const counter = $('items-count');
+
+  counter.textContent = `Line Items · ${state.items.length}`;
+  footer.style.display = state.items.length > 0 ? 'flex' : 'none';
+
+  if (state.items.length === 0) {
+    list.innerHTML = `<div class="empty-items">No items yet. Upload a PDF, paste text, or click <strong>Add</strong> to start.</div>`;
+    return;
+  }
+
+  list.innerHTML = state.items.map(item => renderItemRow(item)).join('');
+  bindItemRowEvents();
+  refreshAllItemTotals();
+}
+
+function renderItemRow(item) {
+  return `
+    <div class="item-row" data-id="${item.id}">
+      <div class="item-row-fields">
+        <select class="select item-section" data-field="section">
+          ${SECTIONS.map(s => `<option value="${s}"${s === item.section ? ' selected' : ''}>${s}</option>`).join('')}
+        </select>
+        <input class="input item-code-input" data-field="code" value="${escapeHtml(item.code)}" placeholder="Code" />
+        <label class="item-markup" title="Apply markup to this item">
+          <input type="checkbox" data-field="applyMarkup"${item.applyMarkup !== false ? ' checked' : ''} />
+          <span>Markup</span>
+        </label>
+        <input class="input item-desc" data-field="description" value="${escapeHtml(item.description)}" placeholder="Description" />
+        <input class="input item-qty" type="number" min="0" data-field="qty" value="${item.qty}" placeholder="Qty" />
+        <div class="item-unit-cost-wrap">
+          <span class="currency">$</span>
+          <input class="input item-unit-cost" type="number" step="0.01" min="0" data-field="unitCost" value="${item.unitCost}" placeholder="Unit cost" />
+        </div>
+        <div class="item-line-cost" data-display="lineCost">cost $0.00</div>
+        <div class="item-line-sale" data-display="lineSale">$0.00</div>
+      </div>
+      <button class="item-remove" data-action="remove" aria-label="Remove">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    </div>`;
+}
+
+function bindItemRowEvents() {
+  $('items-list').querySelectorAll('.item-row').forEach(row => {
+    const id = parseInt(row.dataset.id, 10);
+    row.querySelectorAll('[data-field]').forEach(input => {
+      const isCheckbox = input.type === 'checkbox';
+      input.addEventListener(isCheckbox ? 'change' : 'input', () => {
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        const field = input.dataset.field;
+        if (isCheckbox) {
+          item[field] = input.checked;
+        } else {
+          const val = input.value;
+          if (field === 'qty') item.qty = val === '' ? 0 : parseInt(val, 10) || 0;
+          else if (field === 'unitCost') item.unitCost = val === '' ? 0 : parseFloat(val) || 0;
+          else item[field] = val;
+        }
+        refreshItemRowTotals(id);
+        refreshGoodsTotalsDisplay();
+        renderPreview();
+      });
+    });
+    row.querySelector('[data-action="remove"]').addEventListener('click', () => {
+      state.items = state.items.filter(i => i.id !== id);
+      row.remove();
+      $('items-count').textContent = `Line Items · ${state.items.length}`;
+      $('items-footer').style.display = state.items.length > 0 ? 'flex' : 'none';
+      if (state.items.length === 0) renderItemsList();
+      refreshGoodsTotalsDisplay();
+      renderPreview();
+    });
+  });
+}
+
+function refreshItemRowTotals(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  const row = $('items-list').querySelector(`[data-id="${id}"]`);
+  if (!row) return;
+  const applyMk = item.applyMarkup !== false;
+  const lineCost = (Number(item.unitCost) || 0) * (Number(item.qty) || 0);
+  const markupMult = 1 + (Number(state.settings.markupPct) || 0) / 100;
+  const lineSale = applyMk ? +(lineCost * markupMult).toFixed(2) : +lineCost.toFixed(2);
+  row.querySelector('[data-display="lineCost"]').textContent = `cost ${fmt(lineCost)}`;
+  const saleEl = row.querySelector('[data-display="lineSale"]');
+  saleEl.textContent = fmt(lineSale);
+  saleEl.style.color = applyMk ? '' : 'var(--muted)';
+  saleEl.title = applyMk ? '' : 'No markup — passed through at cost';
+}
+
+function refreshAllItemTotals() {
+  state.items.forEach(i => refreshItemRowTotals(i.id));
+}
+
+function addItem() {
+  const newItem = {
+    id: nextItemId++, section: 'Kitchen', code: '', description: '',
+    qty: 1, unitCost: 0, applyMarkup: true,
+  };
+  state.items.push(newItem);
+  if (state.items.length === 1) {
+    renderItemsList();
+  } else {
+    $('items-list').insertAdjacentHTML('beforeend', renderItemRow(newItem));
+    bindItemRowEvents();
+    refreshAllItemTotals();
+  }
+  $('items-count').textContent = `Line Items · ${state.items.length}`;
+  $('items-footer').style.display = 'flex';
+  refreshGoodsTotalsDisplay();
+  renderPreview();
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Render: Pricing display (markup meta + tax warning)
+// ──────────────────────────────────────────────────────────────────────────
+function refreshGoodsTotalsDisplay() {
+  const c = compute();
+  const meta = $('markup-meta');
+  const marginPct = c.goodsSale > 0 ? ((c.profit / c.goodsSale) * 100).toFixed(1) : '0.0';
+  meta.innerHTML = `
+    <span>Cost: ${fmt(c.goodsCost)}</span>
+    <span>Sale: ${fmt(c.goodsSale)}</span>
+    <span class="markup-profit">Profit: ${fmt(c.profit)}</span>
+    <span>(${marginPct}% margin)</span>`;
+  $('markup-value').textContent = state.settings.markupPct;
+  refreshAllItemTotals();
+}
+
+function refreshTaxWarning() {
+  const w = $('tax-warning');
+  if (state.settings.installEnabled && state.settings.taxEnabled) {
+    w.innerHTML = `
+      <div class="warning">
+        <span>⚠</span>
+        <span>MN cabinet installs are typically tax-exempt. You probably want to toggle sales tax off.</span>
+      </div>`;
+  } else { w.innerHTML = ''; }
+}
+
+function refreshTogglesUI() {
+  $('t-delivery').classList.toggle('on', state.settings.deliveryEnabled);
+  $('t-install').classList.toggle('on', state.settings.installEnabled);
+  $('t-tax').classList.toggle('on', state.settings.taxEnabled);
+  $('t-delivery').setAttribute('aria-pressed', state.settings.deliveryEnabled);
+  $('t-install').setAttribute('aria-pressed', state.settings.installEnabled);
+  $('t-tax').setAttribute('aria-pressed', state.settings.taxEnabled);
+}
+
+function refreshDocTypeUI() {
+  const isR = state.docType === 'receipt';
+  document.querySelectorAll('#doctype-seg .seg-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.type === state.docType)
+  );
+  $('doc-details-title').textContent = isR ? 'Receipt Details' : 'Quote Details';
+  $('label-docnum').textContent = isR ? 'Receipt #' : 'Quote #';
+  $('expires-field').style.display = isR ? 'none' : '';
+  $('payment-method-field').style.display = isR ? '' : 'none';
+  $('payment-row').style.display = isR ? '' : 'none';
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Render: Preview (printable quote)
+// ──────────────────────────────────────────────────────────────────────────
+function renderPreview() {
+  const c = compute();
+  const isReceipt = state.docType === 'receipt';
+  const docLabel = isReceipt ? 'Receipt' : 'Quote';
+  document.title = `${docLabel}${state.quoteNumber ? ' ' + state.quoteNumber : ''} · ${state.company.name || 'Quote Builder'}`;
+  const payRef = (state.payment.reference || '').trim();
+  const payMethodStr = isReceipt && state.payment.method
+    ? ` (${escapeHtml(state.payment.method)}${payRef ? ' ' + escapeHtml(payRef) : ''})`
+    : '';
+  const grouped = {};
+  for (const r of c.lineRows) {
+    if (!grouped[r.section]) grouped[r.section] = [];
+    grouped[r.section].push(r);
+  }
+
+  const customerHasAny =
+    state.customer.name || state.customer.addressLine1 ||
+    state.customer.addressLine2 || state.customer.phone || state.customer.email;
+
+  const customerHtml = customerHasAny
+    ? `
+      ${state.customer.name ? `<div class="qp-party-name">${escapeHtml(state.customer.name)}</div>` : ''}
+      ${state.customer.addressLine1 ? `<div>${escapeHtml(state.customer.addressLine1)}</div>` : ''}
+      ${state.customer.addressLine2 ? `<div>${escapeHtml(state.customer.addressLine2)}</div>` : ''}
+      ${state.customer.phone ? `<div>${escapeHtml(state.customer.phone)}</div>` : ''}
+      ${state.customer.email ? `<div>${escapeHtml(state.customer.email)}</div>` : ''}
+    `
+    : `<div class="qp-party-empty">(Customer info will appear here)</div>`;
+
+  const sectionsHtml = Object.keys(grouped).map(section => {
+    const rows = grouped[section].map(r => `
+      <tr class="qp-row">
+        <td><div class="qp-code">${escapeHtml(r.code)}</div></td>
+        <td>${escapeHtml(r.description)}</td>
+        <td class="qty">${r.qty}</td>
+        <td class="unit">${fmt(r.unitSale)}</td>
+        <td class="total">${fmt(r.lineSale)}</td>
+      </tr>`).join('');
+    return `
+      <tr class="qp-section-row">
+        <td colspan="5"><div class="qp-section-name">${escapeHtml(section)}</div></td>
+      </tr>
+      ${rows}`;
+  }).join('');
+
+  const totalsHtml = `
+    <div class="qp-total-row"><span class="label">Subtotal</span><span>${fmt(c.goodsSale)}</span></div>
+    ${state.settings.deliveryEnabled && c.delivery > 0 ? `<div class="qp-total-row"><span class="label">${escapeHtml(state.settings.deliveryLabel)}</span><span>${fmt(c.delivery)}</span></div>` : ''}
+    ${state.settings.installEnabled && c.install > 0 ? `<div class="qp-total-row"><span class="label">${escapeHtml(state.settings.installLabel)}</span><span>${fmt(c.install)}</span></div>` : ''}
+    ${state.settings.taxEnabled && c.tax > 0 ? `<div class="qp-total-row"><span class="label">Sales tax (${Number(state.settings.taxRatePct).toFixed(3)}%)</span><span>${fmt(c.tax)}</span></div>` : ''}
+    <div class="qp-grand-total">
+      <span class="qp-grand-total-label">Total</span>
+      <span class="qp-grand-total-value">${fmt(c.total)}</span>
+    </div>
+    ${isReceipt ? `
+      <div class="qp-total-row" style="margin-top: 10px;">
+        <span class="label">Amount paid${payMethodStr}</span>
+        <span>−${fmt(c.paid)}</span>
+      </div>
+      ${c.balance > 0.005
+        ? `<div class="qp-balance-due"><span>Balance due</span><span>${fmt(c.balance)}</span></div>`
+        : `<div class="qp-paid-full"><span class="qp-paid-badge">✓ Paid in full${c.balance < -0.005 ? ` · credit ${fmt(-c.balance)}` : ''}</span></div>`}
+    ` : ''}`;
+
+  $('preview').innerHTML = `
+    <div class="qp">
+      <div class="qp-header">
+        <div class="qp-letterhead">
+          <div class="qp-letterhead-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19.2 2.96c.34 1.6.34 1.6.31 4.04C19.5 14 13 18.5 11 20Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="qp-company-name">${escapeHtml(state.company.name)}</div>
+            <div class="qp-company-meta">
+              ${escapeHtml(state.company.addressLine1)}<br>
+              ${escapeHtml(state.company.addressLine2)}<br>
+              ${escapeHtml(state.company.phone)} · ${escapeHtml(state.company.email)}
+              ${state.company.web ? `<br>${escapeHtml(state.company.web)}` : ''}
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="qp-quote-title">${docLabel}</div>
+          <table class="qp-meta-table">
+            <tr><td>${docLabel} #</td><td>${escapeHtml(state.quoteNumber)}</td></tr>
+            <tr><td>Date</td><td>${fmtDate(state.quoteDate)}</td></tr>
+            ${isReceipt ? '' : `<tr><td>Expires</td><td>${fmtDate(state.expirationDate)}</td></tr>`}
+          </table>
+        </div>
+      </div>
+
+      <div class="qp-parties">
+        <div>
+          <div class="qp-party-label">Prepared for</div>
+          <div class="qp-party">${customerHtml}</div>
+        </div>
+        <div>
+          <div class="qp-party-label">Prepared by</div>
+          <div class="qp-party">
+            <div class="qp-party-name">${escapeHtml(state.company.name)}</div>
+            ${state.company.addressLine1 ? `<div>${escapeHtml(state.company.addressLine1)}</div>` : ''}
+            ${state.company.addressLine2 ? `<div>${escapeHtml(state.company.addressLine2)}</div>` : ''}
+            ${state.company.phone ? `<div>${escapeHtml(state.company.phone)}</div>` : ''}
+            ${state.company.web ? `<div>${escapeHtml(state.company.web)}</div>` : ''}
+            ${state.company.email ? `<div>${escapeHtml(state.company.email)}</div>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <table class="qp-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Description</th>
+            <th class="right">Qty</th>
+            <th class="right">Unit</th>
+            <th class="right">Total</th>
+          </tr>
+        </thead>
+        <tbody>${sectionsHtml}</tbody>
+      </table>
+
+      <div class="qp-totals">
+        <div class="qp-totals-table">${totalsHtml}</div>
+      </div>
+
+      <div class="qp-footer">
+        ${isReceipt
+          ? `<p><strong>Payment:</strong> ${
+              c.paid > 0
+                ? `Received ${fmt(c.paid)} via ${escapeHtml(state.payment.method || '—')}${payRef ? ' (' + escapeHtml(payRef) + ')' : ''}${c.balance > 0.005 ? `. Remaining balance of ${fmt(c.balance)} due.` : ' — paid in full.'}`
+                : `Balance of ${fmt(c.balance)} due.`
+            }</p>`
+          : `<p><strong>Terms:</strong> Quote valid through ${fmtDate(state.expirationDate)}. Prepayment required to begin order processing. Final measurements to be verified prior to ordering. Pricing subject to change after expiration date.</p>`}
+        <p>Thank you for choosing ${escapeHtml(state.company.name)}. Questions? Contact ${escapeHtml(state.company.contactName)} at ${escapeHtml(state.company.phone)} or ${escapeHtml(state.company.email)}.</p>
+      </div>
+    </div>`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Initial population of form fields
+// ──────────────────────────────────────────────────────────────────────────
+function populateFormFields() {
+  $('f-quoteNumber').value = state.quoteNumber;
+  $('f-quoteDate').value = state.quoteDate;
+  $('f-expirationDate').value = state.expirationDate;
+  $('f-customer-name').value = state.customer.name;
+  $('f-customer-phone').value = state.customer.phone;
+  $('f-customer-addressLine1').value = state.customer.addressLine1;
+  $('f-customer-addressLine2').value = state.customer.addressLine2;
+  $('f-customer-email').value = state.customer.email;
+  $('f-markup').value = state.settings.markupPct;
+  $('f-deliveryAmount').value = state.settings.deliveryAmount;
+  $('f-deliveryLabel').value = state.settings.deliveryLabel;
+  $('f-installAmount').value = state.settings.installAmount;
+  $('f-installLabel').value = state.settings.installLabel;
+  $('f-taxRate').value = state.settings.taxRatePct;
+  $('f-company-name').value = state.company.name;
+  $('f-company-addressLine1').value = state.company.addressLine1;
+  $('f-company-addressLine2').value = state.company.addressLine2;
+  $('f-company-phone').value = state.company.phone;
+  $('f-company-email').value = state.company.email;
+  $('f-company-web').value = state.company.web;
+  $('f-company-contactName').value = state.company.contactName;
+  $('f-payment-method').value = state.payment.method;
+  $('f-payment-amount').value = state.payment.amountPaid;
+  $('f-payment-reference').value = state.payment.reference;
+  $('brand-sub').textContent = state.company.name;
+  $('app-footer').textContent = `Quote Builder · Built for ${state.company.name}`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Event wiring
+// ──────────────────────────────────────────────────────────────────────────
+function bindBuilderEvents() {
+  // Quote details
+  $('f-quoteNumber').addEventListener('input', e => { state.quoteNumber = e.target.value; renderPreview(); });
+  $('f-quoteDate').addEventListener('input', e => { state.quoteDate = e.target.value; renderPreview(); });
+  $('f-expirationDate').addEventListener('input', e => { state.expirationDate = e.target.value; renderPreview(); });
+
+  // Document type toggle
+  document.querySelectorAll('#doctype-seg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.docType = btn.dataset.type;
+      refreshDocTypeUI();
+      renderPreview();
+    });
+  });
+
+  // Payment fields (receipt mode)
+  $('f-payment-method').addEventListener('change', e => { state.payment.method = e.target.value; renderPreview(); });
+  $('f-payment-amount').addEventListener('input', e => { state.payment.amountPaid = e.target.value; renderPreview(); });
+  $('f-payment-reference').addEventListener('input', e => { state.payment.reference = e.target.value; renderPreview(); });
+
+  // Customer
+  ['name', 'phone', 'addressLine1', 'addressLine2', 'email'].forEach(field => {
+    $(`f-customer-${field}`).addEventListener('input', e => {
+      state.customer[field] = e.target.value;
+      renderPreview();
+    });
+  });
+
+  // Markup slider
+  $('f-markup').addEventListener('input', e => {
+    state.settings.markupPct = Number(e.target.value);
+    refreshGoodsTotalsDisplay();
+    renderPreview();
+  });
+
+  // Delivery / install / tax
+  $('t-delivery').addEventListener('click', () => {
+    state.settings.deliveryEnabled = !state.settings.deliveryEnabled;
+    refreshTogglesUI(); refreshTaxWarning(); renderPreview();
+  });
+  $('t-install').addEventListener('click', () => {
+    const turningOn = !state.settings.installEnabled;
+    state.settings.installEnabled = turningOn;
+    // Mutually exclusive with tax: turning install on forces tax off
+    if (turningOn && state.settings.taxEnabled) {
+      state.settings.taxEnabled = false;
+    }
+    refreshTogglesUI(); refreshTaxWarning(); renderPreview();
+  });
+  $('t-tax').addEventListener('click', () => {
+    const turningOn = !state.settings.taxEnabled;
+    state.settings.taxEnabled = turningOn;
+    // Mutually exclusive with install: turning tax on forces install off
+    if (turningOn && state.settings.installEnabled) {
+      state.settings.installEnabled = false;
+    }
+    refreshTogglesUI(); refreshTaxWarning(); renderPreview();
+  });
+
+  $('f-deliveryAmount').addEventListener('input', e => {
+    state.settings.deliveryAmount = e.target.value === '' ? 0 : Number(e.target.value);
+    renderPreview();
+  });
+  $('f-deliveryLabel').addEventListener('input', e => {
+    state.settings.deliveryLabel = e.target.value;
+    renderPreview();
+  });
+  $('f-installAmount').addEventListener('input', e => {
+    state.settings.installAmount = e.target.value === '' ? 0 : Number(e.target.value);
+    renderPreview();
+  });
+  $('f-installLabel').addEventListener('input', e => {
+    state.settings.installLabel = e.target.value;
+    renderPreview();
+  });
+  $('f-taxRate').addEventListener('input', e => {
+    state.settings.taxRatePct = e.target.value === '' ? 0 : Number(e.target.value);
+    renderPreview();
+  });
+
+  // Company info
+  ['name', 'addressLine1', 'addressLine2', 'phone', 'email', 'web', 'contactName'].forEach(field => {
+    $(`f-company-${field}`).addEventListener('input', e => {
+      state.company[field] = e.target.value;
+      $('brand-sub').textContent = state.company.name;
+      $('app-footer').textContent = `Quote Builder · Built for ${state.company.name}`;
+      renderPreview();
+    });
+  });
+
+  // Add / clear items
+  $('btn-add-item').addEventListener('click', addItem);
+  $('btn-clear-items').addEventListener('click', () => {
+    const btn = $('btn-clear-items');
+    if (btn.dataset.confirming === '1') {
+      btn.dataset.confirming = '';
+      btn.textContent = 'Clear all';
+      if (btn._clearTimer) { clearTimeout(btn._clearTimer); btn._clearTimer = null; }
+      state.items = [];
+      renderItemsList();
+      refreshGoodsTotalsDisplay();
+      renderPreview();
+    } else {
+      btn.dataset.confirming = '1';
+      btn.textContent = 'Click again to confirm';
+      btn._clearTimer = setTimeout(() => {
+        btn.dataset.confirming = '';
+        btn.textContent = 'Clear all';
+        btn._clearTimer = null;
+      }, 3000);
+    }
+  });
+
+  // Paste panel
+  $('btn-paste-toggle').addEventListener('click', () => togglePastePanel());
+
+  // Customer search typeahead
+  const searchInput = $('f-customer-search');
+  searchInput.addEventListener('focus', () => openCustomerSearch());
+  searchInput.addEventListener('input', () => {
+    if (!state.ui.customerSearchOpen) state.ui.customerSearchOpen = true;
+    renderCustomerSearchResults();
+  });
+  searchInput.addEventListener('blur', () => {
+    // Small delay to allow mousedown on a result to fire first
+    setTimeout(() => {
+      if (state.ui.customerSearchOpen) closeCustomerSearch();
+    }, 150);
+  });
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeCustomerSearch(); searchInput.blur(); }
+  });
+
+  // Save customer
+  $('btn-customer-save').addEventListener('click', () => {
+    const result = saveCurrentCustomer();
+    const status = $('customer-save-status');
+    const txt = $('btn-customer-save-text');
+    if (result.ok) {
+      status.textContent = (result.action === 'updated' ? 'Updated' : 'Saved') + ' ' + result.name;
+      status.className = 'status success';
+      txt.textContent = 'Saved ✓';
+      txt.classList.add('saved-flash');
+      renderManageCustomers();
+      setTimeout(() => {
+        status.textContent = '';
+        status.className = 'status';
+        txt.textContent = 'Save customer';
+        txt.classList.remove('saved-flash');
+      }, 2200);
+    } else {
+      status.textContent = result.error;
+      status.className = 'status error';
+      setTimeout(() => {
+        status.textContent = '';
+        status.className = 'status';
+      }, 4000);
+    }
+  });
+
+  // Clear customer (two-stage confirm)
+  $('btn-customer-clear').addEventListener('click', () => {
+    const btn = $('btn-customer-clear');
+    if (btn.dataset.confirming === '1') {
+      btn.dataset.confirming = '';
+      if (btn._t) clearTimeout(btn._t);
+      btn.classList.remove('btn-danger');
+      btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Clear customer';
+      clearCustomerForm();
+    } else {
+      btn.dataset.confirming = '1';
+      btn.classList.add('btn-danger');
+      btn.textContent = 'Click again to confirm';
+      btn._t = setTimeout(() => {
+        btn.dataset.confirming = '';
+        btn.classList.remove('btn-danger');
+        btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Clear customer';
+        btn._t = null;
+      }, 3000);
+    }
+  });
+
+  // Manage Customers collapsible
+  $('customers-trigger').addEventListener('click', () => {
+    state.ui.customersOpen = !state.ui.customersOpen;
+    $('customers-content').classList.toggle('open', state.ui.customersOpen);
+    $('customers-trigger').classList.toggle('open', state.ui.customersOpen);
+    $('customers-chevron').style.transform = state.ui.customersOpen ? 'rotate(180deg)' : '';
+  });
+
+  // Company collapsible
+  $('company-trigger').addEventListener('click', () => {
+    state.ui.companyOpen = !state.ui.companyOpen;
+    $('company-content').classList.toggle('open', state.ui.companyOpen);
+    $('company-trigger').classList.toggle('open', state.ui.companyOpen);
+    $('company-chevron').style.transform = state.ui.companyOpen ? 'rotate(180deg)' : '';
+  });
+
+  // Top bar
+  $('btn-print').addEventListener('click', () => window.print());
+  $('btn-reset').addEventListener('click', () => {
+    const btn = $('btn-reset');
+    const txt = $('btn-reset-text');
+
+    if (btn.dataset.confirming === '1') {
+      // Second click → actually reset
+      btn.dataset.confirming = '';
+      txt.textContent = 'Reset';
+      btn.classList.remove('btn-danger');
+      if (btn._resetTimer) { clearTimeout(btn._resetTimer); btn._resetTimer = null; }
+
+      state.items = [];
+      state.settings = { ...DEFAULT_SETTINGS };
+      state.customer = { ...DEFAULT_CUSTOMER };
+      state.quoteNumber = '';
+      state.quoteDate = '';
+      state.expirationDate = '';
+      state.docType = 'quote';
+      state.payment = { method: 'Check', amountPaid: '', reference: '' };
+      state.ui.lastImported = null;
+      state.ui.pdfError = null;
+      state.ui.pasteOpen = false;
+      state.ui.customerSearchOpen = false;
+      $('paste-panel').style.display = 'none';
+      $('paste-panel').innerHTML = '';
+      $('f-customer-search').value = '';
+      $('customer-search-dropdown').style.display = 'none';
+      populateFormFields();
+      renderAll();
+
+      // Brief confirmation flash
+      txt.textContent = 'Reset ✓';
+      txt.classList.add('saved-flash');
+      setTimeout(() => {
+        txt.textContent = 'Reset';
+        txt.classList.remove('saved-flash');
+      }, 1200);
+    } else {
+      // First click → arm the confirmation
+      btn.dataset.confirming = '1';
+      txt.textContent = 'Click again to confirm';
+      btn.classList.add('btn-danger');
+      btn._resetTimer = setTimeout(() => {
+        btn.dataset.confirming = '';
+        txt.textContent = 'Reset';
+        btn.classList.remove('btn-danger');
+        btn._resetTimer = null;
+      }, 3000);
+    }
+  });
+  $('btn-save').addEventListener('click', () => {
+    const ok = saveDefaults();
+    const txt = $('btn-save-text');
+    if (ok) {
+      txt.textContent = 'Saved';
+      txt.classList.add('saved-flash');
+      setTimeout(() => { txt.textContent = 'Save defaults'; txt.classList.remove('saved-flash'); }, 1800);
+    } else {
+      alert('Could not save defaults to local storage.');
+    }
+  });
+
+  // Upload zone
+  const zone = $('upload-zone');
+  const fileInput = $('file-input');
+  zone.addEventListener('click', () => {
+    if (!state.ui.pdfLoading) fileInput.click();
+  });
+  zone.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && !state.ui.pdfLoading) {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    if (!state.ui.pdfLoading) zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', async e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (state.ui.pdfLoading) return;
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    await handlePdfFile(file);
+  });
+  fileInput.addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    await handlePdfFile(file);
+    e.target.value = '';
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Paste panel (text-based parser fallback)
+// ──────────────────────────────────────────────────────────────────────────
+function togglePastePanel() {
+  state.ui.pasteOpen = !state.ui.pasteOpen;
+  const panel = $('paste-panel');
+  if (!state.ui.pasteOpen) { panel.style.display = 'none'; panel.innerHTML = ''; return; }
+  panel.style.display = 'block';
+  panel.innerHTML = `
+    <div class="paste-panel">
+      <div class="paste-help">
+        Copy text from a J&K supplier quote <em>or</em> a quote/receipt made with this tool, and paste it here.
+      </div>
+      <textarea class="paste-textarea" id="paste-textarea" placeholder="Paste supplier quote text here…"></textarea>
+      <div class="paste-actions">
+        <span class="paste-status" id="paste-status"></span>
+        <button class="btn btn-ghost btn-sm" id="btn-paste-cancel">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="btn-paste-parse">Parse</button>
+      </div>
+    </div>`;
+
+  $('btn-paste-cancel').addEventListener('click', () => togglePastePanel());
+  $('btn-paste-parse').addEventListener('click', () => {
+    const text = $('paste-textarea').value;
+    if (!text.trim()) return;
+    const status = $('paste-status');
+    const res = importParsedDocument(text.split('\n'));
+    if (!res.ok) {
+      status.textContent = 'No items recognized. Check format.';
+      status.className = 'paste-status paste-status-error';
+      return;
+    }
+    status.textContent = 'Imported ' + res.count + ' items ✓';
+    status.className = 'paste-status paste-status-success';
+    renderAll();
+    setTimeout(() => togglePastePanel(), 800);
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Render: everything
+// ── Customer search dropdown ──────────────────────────────────────────
+function openCustomerSearch() {
+  state.ui.customerSearchOpen = true;
+  renderCustomerSearchResults();
+}
+function closeCustomerSearch() {
+  state.ui.customerSearchOpen = false;
+  $('f-customer-search').value = '';
+  renderCustomerSearchResults();
+}
+function renderCustomerSearchResults() {
+  const dropdown = $('customer-search-dropdown');
+  if (!state.ui.customerSearchOpen) {
+    dropdown.style.display = 'none';
+    dropdown.innerHTML = '';
+    return;
+  }
+  dropdown.style.display = 'block';
+
+  if (state.customers.length === 0) {
+    dropdown.innerHTML = `<div class="customer-search-empty">No saved customers yet.<br>Fill in customer info below and click <strong>Save customer</strong> to add one.</div>`;
+    return;
+  }
+
+  const query = ($('f-customer-search').value || '').toLowerCase().trim();
+  let matches = state.customers;
+  if (query) {
+    matches = state.customers.filter(c =>
+      (c.name || '').toLowerCase().includes(query) ||
+      (c.email || '').toLowerCase().includes(query)
+    );
+  }
+  // Sort by most recently updated
+  matches = [...matches].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  matches = matches.slice(0, 12);
+
+  if (matches.length === 0) {
+    dropdown.innerHTML = `<div class="customer-search-empty">No customers match "${escapeHtml(query)}"</div>`;
+    return;
+  }
+
+  dropdown.innerHTML = matches.map(c => `
+    <div class="customer-search-result" data-id="${escapeHtml(c.id)}">
+      <div class="customer-search-result-name">${escapeHtml(c.name)}</div>
+      <div class="customer-search-result-meta">${escapeHtml(c.email)}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}</div>
+    </div>
+  `).join('');
+
+  dropdown.querySelectorAll('.customer-search-result').forEach(el => {
+    el.addEventListener('mousedown', (e) => {
+      // Use mousedown so this fires before the input's blur handler
+      e.preventDefault();
+      loadCustomerIntoForm(el.dataset.id);
+    });
+  });
+}
+
+// ── Manage Customers list ─────────────────────────────────────────────
+function renderManageCustomers() {
+  const list = $('customer-list');
+  const label = $('customers-count-label');
+  label.textContent = state.customers.length === 0
+    ? 'Saved Customers'
+    : `Saved Customers · ${state.customers.length}`;
+
+  if (state.customers.length === 0) {
+    list.innerHTML = `<div class="customer-empty">No saved customers yet.<br>Fill out customer info above and click <strong>Save customer</strong>.</div>`;
+    return;
+  }
+
+  const sorted = [...state.customers].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '')
+  );
+
+  list.innerHTML = sorted.map(c => `
+    <div class="customer-row" data-id="${escapeHtml(c.id)}">
+      <div class="customer-row-info">
+        <div class="customer-row-name">${escapeHtml(c.name)}</div>
+        <div class="customer-row-meta">${escapeHtml(c.email)}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" data-action="load">Load</button>
+      <button class="btn btn-ghost btn-sm" data-action="delete" aria-label="Delete">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      </button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.customer-row').forEach(row => {
+    const id = row.dataset.id;
+    row.querySelector('[data-action="load"]').addEventListener('click', () => loadCustomerIntoForm(id));
+    const delBtn = row.querySelector('[data-action="delete"]');
+    delBtn.addEventListener('click', () => {
+      if (delBtn.dataset.confirming === '1') {
+        delBtn.dataset.confirming = '';
+        if (delBtn._t) clearTimeout(delBtn._t);
+        deleteCustomer(id);
+      } else {
+        delBtn.dataset.confirming = '1';
+        delBtn.classList.add('btn-danger');
+        delBtn.innerHTML = 'Click again';
+        delBtn._t = setTimeout(() => {
+          delBtn.dataset.confirming = '';
+          delBtn.classList.remove('btn-danger');
+          delBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+        }, 3000);
+      }
+    });
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderUploadCard();
+  renderItemsList();
+  refreshGoodsTotalsDisplay();
+  refreshTogglesUI();
+  refreshTaxWarning();
+  refreshDocTypeUI();
+  renderManageCustomers();
+  renderPreview();
+}
+
+// ──────────────────────────────────────────────────────────────────────────
+// Boot
+// ──────────────────────────────────────────────────────────────────────────
+function init() {
+  loadDefaults();
+  loadCustomers();
+  populateFormFields();
+  bindBuilderEvents();
+  renderAll();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else { init(); }
+</script>
+<script src="hq-embed.js?v=1"></script>
+</body>
+</html>

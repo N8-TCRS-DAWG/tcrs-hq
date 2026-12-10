@@ -1,10 +1,10 @@
 // Quick estimate: a rough COST + PRICE range from a few key dimensions, meant to go back to a new lead
 // within 5–20 minutes. Fills the lead's Estimate (same PDF / "mark sent" flow as the Estimate → Quote tab).
 // COST = what TCRS pays. PRICE = what the customer pays. Rates live in settings.main.quickRates (editable here).
-import * as D from './data.js?v=20261207151538';
-import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange, parseLen } from './core.js?v=20261207151538';
-import { modal } from './customer.js?v=20261207151538';
-import { ensureQuote, openDoc } from './quote.js?v=20261207151538';
+import * as D from './data.js?v=20261210135239';
+import { S, esc, $, $$, n, r2, money0, settings, toast, canWrite, logEvent, patchCustomer, custQuote, estRange, parseLen } from './core.js?v=20261210135239';
+import { modal } from './customer.js?v=20261210135239';
+import { ensureQuote, openDoc } from './quote.js?v=20261210135239';
 
 /* Defaults. "src" says where each number came from so nobody mistakes a placeholder for a real price. */
 export const QR_DEFAULT = {
@@ -265,7 +265,7 @@ async function fillFromFiles(c, x) {
   const sizes = S.sizes.filter((s) => s.customer_id === c.id).map((s) => `- ${s.what}: ${s.value ?? '?'} ${s.unit || ''}`).join('\n');
   const notes = S.logs.filter((l) => l.customer_id === c.id && /note|text|email|call/.test(l.kind)).slice(-8).map((l) => `- ${l.summary}`).join('\n');
   const content = [{ type: 'text', text: `Lead: ${c.name}. Products asked for: ${(c.products || []).join(', ') || 'unknown'}.\nSummary: ${c.tldr || '-'}\nSaved sizes:\n${sizes || '(none)'}\nRecent notes:\n${notes || '(none)'}` }];
-  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261207151538');
+  const { shrinkImage, toBase64 } = await import('./drop.js?v=20261210135239');
   for (const f of srcFiles(c)) {
     const blob = await D.fileBlob(f.path); if (!blob) continue;
     content.push({ type: 'text', text: `File: ${f.name} (${f.ftype})` });

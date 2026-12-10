@@ -1,14 +1,15 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261207151538';
+import * as D from './data.js?v=20261210135239';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
   parseLen, hasUnit,
-} from './core.js?v=20261207151538';
-import { openDrop } from './drop.js?v=20261207151538';
-import { renderLayout } from './layout.js?v=20261207151538';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261207151538';
+} from './core.js?v=20261210135239';
+import { TOOLS, supplierQuotes, savedQuotes, openTool } from './tools.js?v=20261210135239';
+import { openDrop } from './drop.js?v=20261210135239';
+import { renderLayout } from './layout.js?v=20261210135239';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261210135239';
 
 let curId = null;
 let tab = 'overview';
@@ -99,6 +100,7 @@ export function closeCustomer(silent) {
   if (!silent && location.hash.startsWith('#c-')) location.hash = 'board';
 }
 export function refreshCustomer() { if (sheet && curId) draw(); }
+export function showTab(k) { tab = k; if (sheet && curId) draw(); }
 
 function draw() {
   const c = S.customers.find((x) => x.id === curId);
@@ -143,16 +145,15 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261207151538'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210135239'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
   const body = $('#tabBody', sheet);
-  if (tab === 'overview') overview(body, c);
-  else if (tab === 'files') filesTab(body, c);
-  else if (tab === 'layout') renderLayout(body, c);
-  else if (tab === 'quote') renderQuote(body, c);
-  else if (tab === 'money') moneyTab(body, c);
+  if (!['overview', 'estimate', 'quote'].includes(tab)) tab = tab === 'layout' ? 'estimate' : 'overview';
+  if (tab === 'overview') overviewAll(body, c);
+  else if (tab === 'estimate') estimateTab(body, c);
+  else quoteTab(body, c);
   sheet.scrollTop = scrollY;
 }
 
@@ -166,12 +167,12 @@ function tabSubs(c) {
   const t = q ? quoteCalc(q, c) : null;
   const got = Number(c.paid?.amount) || 0;
   const nextDate = [['Measure', c.measure_date], ['Delivery', c.delivery_date], ['Install', c.install_date]].filter(([, d]) => d && d >= todayISO()).sort((a, b) => a[1].localeCompare(b[1]))[0];
+  const tq = Object.values(c.data?.toolQuotes || {}).filter((x) => x.kind !== 'Receipt');
+  const sup = supplierQuotes(c).length;
   return [
-    ['overview', 'Overview', 'Summary · contact · history'],
-    ['files', 'Files & sizes', `${files} file${files === 1 ? '' : 's'} · ${sizes} size${sizes === 1 ? '' : 's'}`],
-    ['layout', 'Layout', lay ? `v${lay.version} · rev ${rv.used}/${rv.allowed}` : hasDrawing ? '📐 Drawing on file: tap to draw it' : 'Upload or draw'],
-    ['quote', 'Estimate → Quote', q ? `${q.mode === 'quote' ? 'Quote' : 'Estimate'} ${q.status} · ${money0(t.total)}` : hasSizes ? '⚡ Ready for a quick estimate' : 'Not started'],
-    ['money', 'Money & dates', `${got ? 'Paid ' + money0(got) : c.data?.paidUnknown ? 'Paid: amount?' : 'Nothing paid'}${nextDate ? ' · ' + nextDate[0] + ' ' + fmtDate(nextDate[1]) : ''}`],
+    ['overview', 'Overview', `${files} file${files === 1 ? '' : 's'} · ${got ? 'paid ' + money0(got) : c.data?.paidUnknown ? 'paid: amount?' : 'nothing paid'}${nextDate ? ' · ' + nextDate[0] + ' ' + fmtDate(nextDate[1]) : ''}`],
+    ['estimate', 'Estimate', q && q.mode !== 'quote' ? `Rough ${money0(t.total)}` : hasSizes ? '⚡ Ready: sizes or a sketch on file' : 'From a sketch or a few sizes'],
+    ['quote', 'Quote', tq.length ? `${money0(tq.reduce((a, x) => a + (Number(x.total) || 0), 0))} saved` : sup ? `📄 ${sup} supplier quote${sup > 1 ? 's' : ''} ready` : 'From a supplier quote PDF'],
   ];
 }
 
@@ -194,6 +195,64 @@ function intakeText(c) {
   return (d?.body || STARTER_INTAKE).replace(/\{LINK\}|https:\/\/n8-tcrs-dawg\.github\.io\/tcrs-hq\/intake\.html(\?l=[\w-]+)?/g, link);
 }
 const STARTER_INTAKE = "Thanks for reaching out! The fastest way to get a rough estimate is this 3-minute form (you can add photos and plans): {LINK}\n\nOr reply with whatever you know:\n1) Full name\n2) Best phone number\n3) Project address (city + ZIP is fine for now)\n4) Products needed (cabinets, countertops, flooring, appliances, other)\n5) Services needed (delivery, installation, design/layout, removal of old materials)\n6) Project description + rough dimensions (wall lengths, ceiling height)\n7) Finish or style preferences (color, door style, material), if you know them\n8) Budget range\n9) Timeline\n10) Current condition of the space (in use, demo planned, gutted, new construction)\n11) How did you hear about us?\nPhotos of the space and any sketches, layouts or measurements help a lot.";
+
+/* ───────── 3 tabs ───────── */
+// Overview = summary, contact, history + files & sizes + money & dates (each a fold).
+function overviewAll(el, c) {
+  const nf = custFiles(c.id).length, ns = custSizes(c.id).length;
+  el.innerHTML = `<div id="ovMain"></div>
+    <details class="fold" id="fFiles" ${foldOpen.files ? 'open' : ''}><summary><b>Files & sizes</b> <span class="small muted">${nf} file${nf === 1 ? '' : 's'} · ${ns} size${ns === 1 ? '' : 's'}</span></summary><div id="ovFiles"></div></details>
+    <details class="fold" id="fMoney" ${foldOpen.money ? 'open' : ''}><summary><b>Money & dates</b> <span class="small muted">payments, deposit, measure / delivery / install dates</span></summary><div id="ovMoney"></div></details>`;
+  overview($('#ovMain', el), c);
+  filesTab($('#ovFiles', el), c);
+  moneyTab($('#ovMoney', el), c);
+  $$('details.fold', el).forEach((d) => d.addEventListener('toggle', () => { foldOpen[d.id === 'fFiles' ? 'files' : 'money'] = d.open; }));
+}
+const foldOpen = { files: false, money: false };
+
+// Estimate = rough numbers from a sketch / photos / a few sizes. Layout drawing is optional.
+function estimateTab(el, c) {
+  const q = custQuote(c.id); const t = q ? quoteCalc(q, c) : null;
+  const est = q && q.mode !== 'quote' && t?.total ? q : null;
+  const ns = custSizes(c.id).length, nd = S.files.filter((f) => f.customer_id === c.id && /^(image\/|application\/pdf)/.test(f.mime || '') && /Layout|Rendering|Photo|Scan/.test(f.ftype)).length;
+  el.innerHTML = `<section class="panel big-choice">
+      <h3>Rough estimate</h3>
+      <p class="muted small">From whatever you have: a sketch, photos, a few wall lengths or sq ft. Claude fills in the sizes it can read${ns || nd ? ` (${[ns ? ns + ' size' + (ns > 1 ? 's' : '') : '', nd ? nd + ' drawing/photo' + (nd > 1 ? 's' : '') : ''].filter(Boolean).join(' + ')} on file)` : ''}; you set the markup and send a price range.</p>
+      ${canWrite() ? `<button class="btn primary lg" type="button" id="eQuick">⚡ ${est ? 'Update' : 'Make'} rough estimate</button>` : ''}
+      ${est ? `<div class="est-sum"><b>${money0(t.total)}</b> <span class="muted">customer price · our cost ${money0(t.cost)}</span> <button class="btn sm" type="button" id="eDoc">Open estimate PDF</button></div>` : ''}
+    </section>
+    <details class="fold" ${foldOpen.layout ? 'open' : ''} id="fLay"><summary><b>Layout drawing</b> <span class="small muted">optional: draw or read a layout</span></summary><div id="eLay"></div></details>`;
+  $('#eQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210135239'); openQuick(c); });
+  $('#eDoc', el)?.addEventListener('click', async () => { const { openDoc } = await import('./quote.js?v=20261210135239'); openDoc(est, c); });
+  $('#fLay', el).addEventListener('toggle', (e) => { foldOpen.layout = e.target.open; if (e.target.open && !$('#eLay', el).childElementCount) renderLayout($('#eLay', el), c); });
+  if (foldOpen.layout) renderLayout($('#eLay', el), c);
+}
+
+// Quote = your quote tools, opened with the supplier PDF already imported.
+function quoteTab(el, c) {
+  const sup = supplierQuotes(c), saved = savedQuotes(c);
+  const q = custQuote(c.id); const oldLines = q ? q.sections.reduce((a, s) => a + s.options.reduce((b, o) => b + o.lines.length, 0), 0) : 0;
+  const w = canWrite();
+  el.innerHTML = `<section class="panel big-choice">
+      <h3>${sup.length ? 'Supplier quotes on file' : 'Build a quote'}</h3>
+      ${sup.length ? `<div class="sq-list">${sup.map((f) => `<div class="sq"><div class="grow"><b>${TOOLS[f.tool].icon} ${esc(f.name)}</b><div class="small muted">${esc((f.summary || '').slice(0, 160))}</div></div>
+          ${w ? `<button class="btn primary" type="button" data-tool="${f.tool}" data-fid="${f.id}">Build ${TOOLS[f.tool].label.toLowerCase()} →</button>` : ''}</div>`).join('')}</div>
+        <p class="small muted">Opens your quote tool with this PDF already imported and ${esc((c.name || 'the customer').split(' ')[0])}'s info filled in. Set the markup, delivery, install and tax, then <b>💾 Save to customer</b>.</p>`
+      : `<p class="muted small">Drop the supplier's quote PDF (J&K, countertop fabricator) on this customer with <b>⬆ Drop</b> and it shows up here, ready to price. Or open a tool and drop the PDF into it.</p>`}
+      ${w ? `<div class="row wrap" style="gap:8px;margin-top:6px">${Object.entries(TOOLS).map(([k, T]) => `<button class="btn ${sup.length ? 'ghost' : ''}" type="button" data-tool="${k}">${T.icon} ${sup.length ? 'Blank ' + T.label.toLowerCase() : 'Open ' + T.label.toLowerCase() + ' tool'}</button>`).join('')}</div>` : ''}
+    </section>
+    ${saved.length ? `<section class="panel"><h3>Saved quotes</h3>${saved.map((f) => `<div class="sq"><div class="grow"><a href="#" data-open="${f.id}"><b>📄 ${esc(f.name)}</b></a><div class="small muted">${esc(f.summary || '')} · ${fmtDate(f.created_at)}</div></div></div>`).join('')}</section>` : ''}
+    ${oldLines ? `<details class="fold"><summary><b>Line-by-line quote (old builder)</b> <span class="small muted">${oldLines} line${oldLines > 1 ? 's' : ''}</span></summary><div id="qOld"></div></details>` : ''}`;
+  $$('[data-tool]', el).forEach((b) => b.addEventListener('click', () => {
+    const f = b.dataset.fid ? sup.find((x) => x.id === b.dataset.fid) : null;
+    openTool(b.dataset.tool, c, f ? [f] : []);
+  }));
+  $$('[data-open]', el).forEach((a) => a.addEventListener('click', async (e) => {
+    e.preventDefault(); const f = saved.find((x) => x.id === a.dataset.open);
+    const u = await D.fileUrl(f.path); if (u) window.open(u, '_blank', 'noopener'); else toast('That file is not available here.');
+  }));
+  if ($('#qOld', el)) renderQuote($('#qOld', el), c);
+}
 
 /* ───────── Next card: the one thing that matters ───────── */
 function nextCard(c, st) {
@@ -363,8 +422,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151538'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261207151538'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210135239'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210135239'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -533,4 +592,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261207151538';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261210135239';

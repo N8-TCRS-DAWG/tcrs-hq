@@ -1,16 +1,16 @@
 // The Drop: everything enters HQ here. Read → Check → Save.
-import * as D from './data.js?v=20261207151538';
-import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261207151538';
-import { bumpRevision } from './customer.js?v=20261207151538';
-import { planFromSpec } from './layout.js?v=20261207151538';
-import { addLinesToQuote } from './quote.js?v=20261207151538';
+import * as D from './data.js?v=20261210135239';
+import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261210135239';
+import { bumpRevision } from './customer.js?v=20261210135239';
+import { planFromSpec } from './layout.js?v=20261210135239';
+import { addLinesToQuote } from './quote.js?v=20261210135239';
 
 let box = null;
 let st = null; // { customerId, files:[{file, type, thumb}], text, instr }
 
 export function openDrop({ customerId = null, manual = false, files = [], text = '', auto = false } = {}) {
   close();
-  st = { customerId, files: [], text, instr: '' };
+  st = { customerId, files: [], text, instr: '', review: !customerId || customerId === '__new' };
   box = document.createElement('div');
   box.className = 'sheet-bg top-modal';
   box.style.zIndex = 55;
@@ -95,7 +95,7 @@ function drawDrop() {
     <div class="row">
       <button class="btn primary" type="button" id="dRead">Read with Claude →</button>
       <button class="btn" type="button" id="dHand">Fill it in myself →</button>
-      <span class="small muted">Nothing saves until you check it.</span>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dReview" ${st.review ? 'checked' : ''}> Let me check before saving</label>
     </div>
   </div></div>`;
   wireClose();
@@ -112,7 +112,8 @@ function drawDrop() {
   };
   $('#dText', box).oninput = (e) => (st.text = e.target.value);
   $('#dInstr', box).oninput = (e) => (st.instr = e.target.value);
-  $('#dTarget', box).onchange = (e) => { st.target = e.target.value; };
+  $('#dTarget', box).onchange = (e) => { st.target = e.target.value; if (!st.target || st.target === '__new') { st.review = true; $('#dReview', box).checked = true; } };
+  $('#dReview', box).onchange = (e) => (st.review = e.target.checked);
   st.target = st.customerId || '';
   $$('#dChips .chip', box).forEach((b) => (b.onclick = () => { st.instr = b.textContent; $('#dInstr', box).value = st.instr; }));
   $('#dRead', box).onclick = () => read(true);
@@ -227,6 +228,7 @@ async function read(useClaude) {
     const j = parseJSON(raw);
     if (!j) throw new Error('Claude answered in a format HQ could not read. Try again, or fill it in yourself.');
     check(j, target);
+    if (target && !st.review) return autoSave(j, target);
   } catch (e) {
     const fb = fallback(target);
     fb.__hand = false;
@@ -306,8 +308,28 @@ function check(j, target) {
   $$('[data-fb]', box).forEach((b) => (b.onclick = () => { fbRating = +b.dataset.fb; $$('[data-fb]', box).forEach((x) => x.classList.toggle('primary', x === b)); }));
   $('#back', box).onclick = () => { $('.sheet', box).classList.add('narrow'); drawDrop(); };
   $('#save', box).onclick = () => save(j, lay, lines);
+  st.last = { j, lay, lines };
   const upd = () => { const sel = $('#cTarget', box); $('#saveTo', box).textContent = sel.value ? 'Adds to ' + sel.options[sel.selectedIndex].text.replace(/^Add to: /, '') : 'Creates a new customer'; };
   $('#cTarget', box).onchange = upd; upd();
+}
+
+// Drop on a known customer: save right away. Safe parts only; the judgment calls (stage, money, overwriting
+// contact info already on file, layout revisions, old-builder lines) are left out and listed in the summary.
+const WORDS_STOP = new Set('the a an to for of and or on in with from by is be so that this it at as our we us customer nathan tcrs send get confirm'.split(' '));
+const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !WORDS_STOP.has(w)));
+function similar(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let k = 0; for (const w of A) if (B.has(w)) k++; return k / Math.min(A.size, B.size) >= 0.6; }
+async function autoSave(j, target) {
+  const skipped = [];
+  const off = (sel, why) => { const el = $(sel, box); if (el && el.checked) { el.checked = false; if (why) skipped.push(why); } };
+  off('#stOn', j.stage ? `stage move to "${STAGES[stageIdx(j.stage)]?.label}"` : '');
+  off('#payOn', 'payment / job value');
+  off('#revOn', 'layout revision count');
+  off('#linesOn', '');
+  $$('[data-cf]', box).forEach((cb) => { if (/was:/.test(cb.parentElement.textContent)) { cb.checked = false; skipped.push(`${cb.dataset.cf} change`); } });
+  const open = S.actions.filter((a) => a.customer_id === target.id && !a.done);
+  $$('[data-act]', box).forEach((cb) => { const t = $(`[data-at="${cb.dataset.act}"]`, box)?.value || ''; if (open.some((a) => similar(a.title, t))) cb.checked = false; });
+  st.skipped = [...new Set(skipped.filter(Boolean))];
+  await save(st.last.j, st.last.lay, st.last.lines, { auto: true });
 }
 
 function payHTML(j, ex) {
@@ -326,8 +348,9 @@ function payHTML(j, ex) {
   </div>`;
 }
 
-async function save(j, lay, lines) {
+async function save(j, lay, lines, { auto = false } = {}) {
   const btn = $('#save', box); btn.disabled = true; btn.textContent = 'Saving…';
+  const saved = { files: [], sizes: 0, logs: 0, steps: 0 };
   try {
     const tid = $('#cTarget', box).value;
     let c = tid ? S.customers.find((x) => x.id === tid) : null;
@@ -370,13 +393,16 @@ async function save(j, lay, lines) {
       const path = `${c.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_')}`;
       await D.upload(f, path);
       const v = Math.max(0, ...custFiles(c.id).concat(S.files.filter((x) => x.customer_id === c.id)).filter((x) => x.ftype === type).map((x) => x.version)) + 1;
-      const row = await D.insert('files', { customer_id: c.id, path, name: f.name, ftype: type, version: v, size: f.size, mime: f.type || null, by: S.me?.id });
-      S.files.push(row);
+      const note = (j.files || []).find((x) => x.index === i)?.note || null;
+      const row = await D.insert('files', { customer_id: c.id, path, name: f.name, ftype: type, version: v, size: f.size, mime: f.type || null, by: S.me?.id, summary: note ? String(note).slice(0, 600) : null, src: 'drop' });
+      if (row && !S.files.some((x) => x.id === row.id)) S.files.push(row);
+      saved.files.push(row);
     }
     // history
     for (const [i, l] of (j.log || []).entries()) {
       if (!$(`[data-log="${i}"]`, box)?.checked) continue;
       const d = $(`[data-ld="${i}"]`, box).value;
+      saved.logs++;
       await D.insert('logs', { customer_id: c.id, kind: $(`[data-lk="${i}"]`, box).value, at: d ? new Date(d + 'T12:00').toISOString() : new Date().toISOString(), summary: $(`[data-ls="${i}"]`, box).value, who: ['us', 'customer', 'supplier', 'contractor'].includes(j.log[i]?.who) ? j.log[i].who : null, by: S.me?.id });
     }
     if (st.text.trim()) await logEvent(c.id, 'upload', `Dropped text${st.instr ? ': ' + st.instr : ''}`, st.text);
@@ -384,6 +410,7 @@ async function save(j, lay, lines) {
     // steps
     for (const [i] of (j.actions || []).entries()) {
       if (!$(`[data-act="${i}"]`, box)?.checked) continue;
+      saved.steps++;
       await D.insert('actions', { customer_id: c.id, title: $(`[data-at="${i}"]`, box).value, waiting_on: $(`[data-aw="${i}"]`, box).value, due: $(`[data-ad="${i}"]`, box).value || null, done: false, owner: S.me?.id });
     }
     if ($('#naOn', box).checked && $('#naT', box).value.trim()) await D.insert('actions', { customer_id: c.id, title: $('#naT', box).value.trim(), waiting_on: $('#naW', box).value, due: $('#naD', box).value || null, done: false, owner: S.me?.id });
@@ -391,6 +418,7 @@ async function save(j, lay, lines) {
     // sizes
     for (const [i, s] of (j.sizes || []).entries()) {
       if (!$(`[data-sz="${i}"]`, box)?.checked) continue;
+      saved.sizes++;
       await D.insert('sizes', { customer_id: c.id, what: $(`[data-sw="${i}"]`, box).value, value: n($(`[data-sv="${i}"]`, box).value), unit: $(`[data-su="${i}"]`, box).value, source: s.source || 'drop' });
     }
     // layout
@@ -401,12 +429,22 @@ async function save(j, lay, lines) {
     }
     if ($('#revOn', box)?.checked) await bumpRevision(c, +1, j.revision?.why || 'From a drop');
     if (lines.length && $('#linesOn', box)?.checked) await addLinesToQuote(c, lines);
-    if (pu) await D.insert('actions', { customer_id: c.id, title: 'Enter how much was paid (Money & dates tab)', waiting_on: 'us', due: todayISO(), done: false, owner: S.me?.id });
+    if (pu) await D.insert('actions', { customer_id: c.id, title: 'Enter how much was paid (Overview → Money & dates)', waiting_on: 'us', due: todayISO(), done: false, owner: S.me?.id });
     if ($('#stOn', box)?.checked) { await patchCustomer(c, { stage: j.stage }); await logEvent(c.id, 'system', `Moved to ${STAGES[stageIdx(j.stage)].label} (from a drop)`); }
     if (fbRating || $('#fbNote', box).value.trim()) await D.insert('feedback', { context: 'drop', rating: fbRating || null, note: $('#fbNote', box).value.trim() || null, by: S.me?.id });
+    const skipped = auto ? st.skipped || [] : [];
     close();
-    toast('Saved to HQ.');
+    const bits = [saved.files.length && `${saved.files.length} file${saved.files.length > 1 ? 's' : ''}`, saved.sizes && `${saved.sizes} size${saved.sizes > 1 ? 's' : ''}`, saved.logs && `${saved.logs} history line${saved.logs > 1 ? 's' : ''}`, saved.steps && `${saved.steps} step${saved.steps > 1 ? 's' : ''}`].filter(Boolean);
+    toast(`Updated ${c.name || 'the customer'}${bits.length ? ': ' + bits.join(', ') : ''}.${skipped.length ? ' Left for you to decide: ' + skipped.join(', ') + '.' : ''}`);
+    if (auto && skipped.length) await logEvent(c.id, 'system', `Drop saved automatically. Not applied (your call): ${skipped.join(', ')}`).catch(() => {});
     location.hash = 'c-' + c.id;
+    // a supplier quote PDF goes straight into its quote tool
+    const sq = saved.files.find((f) => f && f.ftype === 'Supplier quote' && /pdf/i.test(f.mime || f.name));
+    if (sq) {
+      const { openTool, toolFor } = await import('./tools.js?v=20261210135239');
+      const { showTab } = await import('./customer.js?v=20261210135239');
+      setTimeout(() => { showTab?.('quote'); openTool(toolFor(sq), c, [sq]); }, 400);
+    }
   } catch (e) {
     console.error(e);
     btn.disabled = false; btn.textContent = 'Save to HQ';
