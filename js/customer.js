@@ -1,16 +1,16 @@
 // One customer, everything in one place.
-import * as D from './data.js?v=20261210141128';
+import * as D from './data.js?v=20261218162458';
 import {
   S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, money, money0, status, score, stageIdx,
   openActions, custActions, custFiles, custLogs, custSizes, custQuote, quoteCalc, revisionInfo, gateMissing, fmtDate,
   todayISO, addDays, daysBetween, toast, canWrite, logEvent, patchCustomer, STATUS_TEXT, settings, referralLines, personName, pendingSaves,
-  parseLen, hasUnit,
-} from './core.js?v=20261210141128';
-import { TOOLS, supplierQuotes, savedQuotes, openTool } from './tools.js?v=20261210141128';
-import { jobPanelHTML, wireJobPanel } from './jobdoc.js?v=20261210141128';
-import { openDrop } from './drop.js?v=20261210141128';
-import { renderLayout } from './layout.js?v=20261210141128';
-import { renderQuote, learnFromQuote } from './quote.js?v=20261210141128';
+  parseLen, hasUnit, fmtPhone, addrLine,
+} from './core.js?v=20261218162458';
+import { TOOLS, supplierQuotes, savedQuotes, openTool } from './tools.js?v=20261218162458';
+import { jobPanelHTML, wireJobPanel } from './jobdoc.js?v=20261218162458';
+import { openDrop } from './drop.js?v=20261218162458';
+import { renderLayout } from './layout.js?v=20261218162458';
+import { renderQuote, learnFromQuote } from './quote.js?v=20261218162458';
 
 let curId = null;
 let tab = 'overview';
@@ -114,7 +114,7 @@ function draw() {
       <h2>${esc(c.name || 'No name yet')}</h2>
       <span class="pill st-${st.k}"><span class="dot"></span>${esc(STATUS_TEXT[st.k])}</span>
       <span class="small muted">${c.first_contact ? `First contact ${fmtDate(c.first_contact)} · ${daysBetween(c.first_contact, todayISO()) === 0 ? 'new today' : daysBetween(c.first_contact, todayISO()) + ' days in'}` : ''}</span>
-      <span class="qc">${c.phone ? `<a class="chip pick" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" title="Call">📞 ${esc(c.phone)}</a><button class="chip pick" type="button" data-copy="${esc(c.phone)}" title="Copy phone">Copy</button>` : ''}${c.email ? `<a class="chip pick" href="mailto:${esc(c.email)}" title="Email">✉ ${esc(c.email)}</a><button class="chip pick" type="button" data-copy="${esc(c.email)}" title="Copy email">Copy</button>` : ''}</span>
+      <span class="qc">${c.phone ? `<a class="chip pick" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" title="Call">📞 ${esc(fmtPhone(c.phone))}</a><button class="chip pick" type="button" data-copy="${esc(c.phone)}" title="Copy phone">Copy</button>` : ''}${c.email ? `<a class="chip pick" href="mailto:${esc(c.email)}" title="Email">✉ ${esc(c.email)}</a><button class="chip pick" type="button" data-copy="${esc(c.email)}" title="Copy email">Copy</button>` : ''}</span>
       ${canWrite() ? `<button class="btn sm primary" type="button" id="cQuick" title="Rough cost + price range from a few sizes (Q)">⚡ Quick estimate</button>` : ''}
       ${canWrite() ? `<button class="btn sm" type="button" id="cIntake" title="Copy this lead's personal intake form link (answers file to this lead)">📝 Intake link</button>` : ''}
       ${canWrite() ? `<button class="btn sm" type="button" id="cDrop" title="Add files, emails or notes to this customer (D)">⬆ Drop into ${esc((c.name || 'this customer').split(' ')[0])}</button>` : ''}
@@ -146,7 +146,7 @@ function draw() {
     catch { window.prompt?.('Copy this link:', url); }
     logEvent(c.id, 'system', 'Intake link copied to send', url).catch(() => {});
   });
-  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
+  $('#cQuick', sheet)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261218162458'); openQuick(c); });
   $$('.step', sheet).forEach((b) => (b.onclick = () => { if (b.dataset.stage !== c.stage) moveStage(c, b.dataset.stage); }));
   $$('[data-tab]', sheet).forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draw(); }));
   wireNext(c);
@@ -224,8 +224,8 @@ function estimateTab(el, c) {
     </section>
     <details class="fold" ${foldOpen.layout ? 'open' : ''} id="fLay"><summary><b>Layout drawing</b> <span class="small muted">optional: draw or read a layout</span></summary><div id="eLay"></div></details>`;
   wireJobPanel(el, c);
-  $('#eQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
-  $('#eDoc', el)?.addEventListener('click', async () => { const { openDoc } = await import('./quote.js?v=20261210141128'); openDoc(est, c); });
+  $('#eQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261218162458'); openQuick(c); });
+  $('#eDoc', el)?.addEventListener('click', async () => { const { openDoc } = await import('./quote.js?v=20261218162458'); openDoc(est, c); });
   $('#fLay', el).addEventListener('toggle', (e) => { foldOpen.layout = e.target.open; if (e.target.open && !$('#eLay', el).childElementCount) renderLayout($('#eLay', el), c); });
   if (foldOpen.layout) renderLayout($('#eLay', el), c);
 }
@@ -370,7 +370,7 @@ function overview(el, c) {
     <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
       <section class="panel"><h3>Contact</h3><div class="fields" style="margin-top:8px">
         ${field('Name', 'name', c.name)}${field('Phone', 'phone', c.phone, 'tel')}${field('Email', 'email', c.email, 'email')}
-        ${field('Address', 'address', c.address)}${field('City', 'city', c.city)}${field('ZIP', 'zip', c.zip)}
+        <label class="field span2"><span class="lbl">Address</span><input type="text" data-f="address" value="${esc(addrLine(c))}" placeholder="Street, City, MN ZIP" autocomplete="street-address" ${canWrite() ? '' : 'disabled'}></label>
         ${field('Lead source', 'source', c.source, 'text', 'list="srcList"')}
         <label class="field"><span class="lbl">Customer type</span><select data-f="ctype"><option value="">—</option>${CTYPES.map((t) => `<option ${c.ctype === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         ${field('Budget ($)', 'budget', c.budget, 'text', 'inputmode="decimal"')}${field('Timeline', 'timeline', c.timeline)}
@@ -425,8 +425,8 @@ function overview(el, c) {
   $('#lose', el)?.addEventListener('click', () => modal('<h2>Mark lost</h2>', `<label class="field"><span class="lbl">Why?</span><select id="lr"><option>Price</option><option>Went with another company</option><option>Project cancelled / postponed</option><option>No response</option><option>Not a fit</option><option>Other</option></select></label><input type="text" id="ln" placeholder="Note (optional)"><button class="btn danger" type="button" id="lok">Mark lost</button>`,
     (box, close) => { $('#lok', box).onclick = async () => { const reason = $('#lr', box).value; await patchCustomer(c, { lost: { reason, note: $('#ln', box).value, at: new Date().toISOString() } }); logEvent(c.id, 'system', `Marked lost: ${reason}`); close(); }; }));
   $('#del', el)?.addEventListener('click', () => deleteLead(c));
-  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210141128'); await setCold(c, true); });
-  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261210141128'); await setCold(c, false); });
+  $('#cCold', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261218162458'); await setCold(c, true); });
+  $('#cWarm', el)?.addEventListener('click', async () => { const { setCold } = await import('./board.js?v=20261218162458'); await setCold(c, false); });
   $('#unlose', el)?.addEventListener('click', async () => { await patchCustomer(c, { lost: null }); logEvent(c.id, 'system', 'Reopened'); });
   const lf = $('#addLog', el);
   if (lf) lf.onsubmit = async (e) => { e.preventDefault(); const s = $('#lSum', el).value.trim(); if (!s) return; await logEvent(c.id, $('#lKind', el).value, s); };
@@ -453,6 +453,8 @@ function wireFields(el, c) {
     let v = inp.value.trim();
     if (inp.dataset.f === 'budget') v = n(v);
     if (inp.type === 'date') v = v || null;
+    if (inp.dataset.f === 'phone') v = fmtPhone(v);
+    if (inp.dataset.f === 'address') { const z = (String(v).match(/(\d{5})(?:-\d{4})?\s*$/) || [])[1] || null; return patchCustomer(c, { address: v || null, zip: z, city: null }); }
     patchCustomer(c, { [inp.dataset.f]: v === '' ? null : v });
   }));
   $$('[data-d]', el).forEach((inp) => (inp.onchange = () => patchCustomer(c, { data: { ...(c.data || {}), [inp.dataset.d]: inp.value.trim() } })));
@@ -595,4 +597,4 @@ function moneyTab(el, c) {
     await D.update('quotes', q.id, { sections: nq.sections });
   }));
 }
-import { lineCalc as quoteLineCalc } from './core.js?v=20261210141128';
+import { lineCalc as quoteLineCalc } from './core.js?v=20261218162458';

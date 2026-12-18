@@ -4,10 +4,10 @@
      2. HQ's own quote lines (custQuote): mode "quote" → firm; quick-estimate lines → rough
    Estimate = price ranges for everything. Quote = itemized firm prices (rough products only as clearly
    labeled allowances, if you tick that). Invoice = the quote + payments received + balance due. */
-import { S, esc, $, n, r2, money, money0, settings, todayISO, addDays, fmtDateLong, custQuote, custFiles, optionCalc, lineCalc, estRange, logEvent, patchCustomer, toast, stageIdx } from './core.js?v=20261210141128';
-import * as D from './data.js?v=20261210141128';
-import { htmlToPdf, downloadBlob } from './quote.js?v=20261210141128';
-import { modal, moveStage } from './customer.js?v=20261210141128';
+import { S, esc, $, n, r2, money, money0, settings, todayISO, addDays, fmtDateLong, custQuote, custFiles, optionCalc, lineCalc, estRange, logEvent, patchCustomer, toast, stageIdx, fmtPhone, addrLine } from './core.js?v=20261218162458';
+import * as D from './data.js?v=20261218162458';
+import { htmlToPdf, downloadBlob } from './quote.js?v=20261218162458';
+import { modal, moveStage } from './customer.js?v=20261218162458';
 
 const TOOLPROD = { cabinets: 'Cabinets', countertops: 'Countertops' };
 const KIND_LABEL = { estimate: 'Estimate', quote: 'Quote', invoice: 'Invoice' };
@@ -93,14 +93,14 @@ export function jobDocHTML(kind, c, { allowances = false, validDays = settings()
     ? `This is an estimate, not a quote: ranges depend on final measurements and selections. An itemized job quote follows. Valid until ${fmtDateLong(valid)}.`
     : kind === 'quote' ? `Job quote valid until ${fmtDateLong(valid)}. Prices include only the items listed${use.some((p) => !p.firm) ? '; allowances are estimates and are finalized after measure and selections' : ''}. Final measurements are verified before ordering. Prepayment is required to place orders.`
     : `Due on receipt. Thank you for your business!`;
-  const addr = [c.address, [c.city, c.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const addr = addrLine(c);
   const html = `<div style="${S1}width:816px;padding:44px 52px 30px;background:#fff;box-sizing:border-box">
     <div class="pdf-keep" style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:3px solid #163126;padding-bottom:14px">
       <img src="img/logo-cream.png" alt="Twin Cities Remodeling Supply" style="height:96px;border-radius:6px">
       <div style="text-align:right;font-size:12px;line-height:1.5"><div style="font:700 26px Cabin,Arial,sans-serif;color:#163126;letter-spacing:.02em">JOB ${KIND_LABEL[kind].toUpperCase()}</div>
         <div><b>${docNo(kind, c)}</b></div><div>${fmtDateLong(date)}</div>${kind === 'invoice' ? '' : `<div>Valid until ${fmtDateLong(valid)}</div>`}</div></div>
     <div class="pdf-keep" style="display:flex;justify-content:space-between;gap:20px;margin:14px 0 18px;font-size:12px;line-height:1.5">
-      <div><div style="font-size:10px;letter-spacing:.1em;color:#5D6A61">PREPARED FOR</div><b>${esc(c.name || '')}</b>${addr ? `<div>${esc(addr)}</div>` : ''}${c.phone ? `<div>${esc(c.phone)}</div>` : ''}${c.email ? `<div>${esc(c.email)}</div>` : ''}</div>
+      <div><div style="font-size:10px;letter-spacing:.1em;color:#5D6A61">PREPARED FOR</div><b>${esc(c.name || '')}</b>${addr ? `<div>${esc(addr)}</div>` : ''}${c.phone ? `<div>${esc(fmtPhone(c.phone))}</div>` : ''}${c.email ? `<div>${esc(c.email)}</div>` : ''}</div>
       <div style="text-align:right"><div style="font-size:10px;letter-spacing:.1em;color:#5D6A61">FROM</div><b>${esc(co.name || 'Twin Cities Remodeling Supply')}</b><div>${esc(co.address || '')}</div><div>${esc(co.phone || '')} · ${esc(co.email || '')}</div></div></div>
     ${body}
     <div class="pdf-keep" style="font-size:11px;color:#5D6A61;margin-top:16px;line-height:1.5">${esc(terms)}</div>

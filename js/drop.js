@@ -1,9 +1,9 @@
 // The Drop: everything enters HQ here. Read → Check → Save.
-import * as D from './data.js?v=20261210141128';
-import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts } from './core.js?v=20261210141128';
-import { bumpRevision } from './customer.js?v=20261210141128';
-import { planFromSpec } from './layout.js?v=20261210141128';
-import { addLinesToQuote } from './quote.js?v=20261210141128';
+import * as D from './data.js?v=20261218162458';
+import { S, STAGES, PRODUCTS, SERVICES, CTYPES, FTYPES, WHOSE, esc, $, $$, n, toast, money0, todayISO, addDays, stageIdx, learnedContext, logEvent, patchCustomer, settings, custFiles, custLayouts, joinAddr, fmtPhone } from './core.js?v=20261218162458';
+import { bumpRevision } from './customer.js?v=20261218162458';
+import { planFromSpec } from './layout.js?v=20261218162458';
+import { addLinesToQuote } from './quote.js?v=20261218162458';
 
 let box = null;
 let st = null; // { customerId, files:[{file, type, thumb}], text, instr }
@@ -226,6 +226,7 @@ async function read(useClaude) {
     }
     const raw = await D.ai({ system: SYSTEM, content, model: complex ? 'complex' : 'default', max_tokens: 8000 });
     const j = parseJSON(raw);
+    if (j?.customer) { const cu = j.customer; cu.address = joinAddr(cu.address, cu.city, cu.zip) || null; if (cu.phone) cu.phone = fmtPhone(cu.phone); delete cu.city; delete cu.zip; }   // one address line
     if (!j) throw new Error('Claude answered in a format HQ could not read. Try again, or fill it in yourself.');
     check(j, target);
     if (target && !st.review) return autoSave(j, target);
@@ -254,7 +255,7 @@ function fallback(target) {
 }
 
 /* ───────── Check screen ───────── */
-const CFIELDS = [['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['address', 'Address'], ['city', 'City'], ['zip', 'ZIP'], ['source', 'Lead source'], ['ctype', 'Customer type'], ['budget', 'Budget'], ['timeline', 'Timeline'], ['finishes', 'Finishes'], ['first_contact', 'First contact'], ['measure_date', 'Measure date'], ['delivery_date', 'Delivery date'], ['install_date', 'Install date']];
+const CFIELDS = [['name', 'Name'], ['phone', 'Phone'], ['email', 'Email'], ['address', 'Address'], ['source', 'Lead source'], ['ctype', 'Customer type'], ['budget', 'Budget'], ['timeline', 'Timeline'], ['finishes', 'Finishes'], ['first_contact', 'First contact'], ['measure_date', 'Measure date'], ['delivery_date', 'Delivery date'], ['install_date', 'Install date']];
 let fbRating = 0;
 const MOVE = { us: 'Our move', supplier: "Supplier's move", contractor: "Contractor's move", customer: "Customer's move" };
 
@@ -441,8 +442,8 @@ async function save(j, lay, lines, { auto = false } = {}) {
     // a supplier quote PDF goes straight into its quote tool
     const sq = saved.files.find((f) => f && f.ftype === 'Supplier quote' && /pdf/i.test(f.mime || f.name));
     if (sq) {
-      const { openTool, toolFor } = await import('./tools.js?v=20261210141128');
-      const { showTab } = await import('./customer.js?v=20261210141128');
+      const { openTool, toolFor } = await import('./tools.js?v=20261218162458');
+      const { showTab } = await import('./customer.js?v=20261218162458');
       setTimeout(() => { showTab?.('quote'); openTool(toolFor(sq), c, [sq]); }, 400);
     }
   } catch (e) {

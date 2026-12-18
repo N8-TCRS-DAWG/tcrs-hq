@@ -1,5 +1,5 @@
 // Shared state, helpers and business rules.
-import * as D from './data.js?v=20261210141128';
+import * as D from './data.js?v=20261218162458';
 
 export const S = {
   customers: [], actions: [], logs: [], files: [], sizes: [], layouts: [], quotes: [],
@@ -342,3 +342,26 @@ export function parseLen(v, def = 'ft') {
 }
 // Same, but tells you whether the text named a unit (for sizes typed with a unit).
 export const hasUnit = (v) => /\d\s*(feet|foot|ft|'|inches|inch|ins?\b|"|mm|cm|m\b|meters?|metres?|yards?|yds?)/.test(normLen(v));
+
+
+/* ───────── contact formats (match the database rules hq_fmt_phone / hq_merge_addr) ───────── */
+// 7637331859 → (763) 733-1859 (also 1-763-…); anything else stays as typed.
+export function fmtPhone(p) {
+  const d = String(p ?? '').replace(/\D/g, '');
+  const t = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+  return t.length === 10 ? `(${t.slice(0, 3)}) ${t.slice(3, 6)}-${t.slice(6)}` : String(p ?? '').trim();
+}
+// One address line: "380 E. Little Canada Rd., Little Canada, MN 55117".
+export function joinAddr(a, city, zip) {
+  let r = String(a || '').trim();
+  const ct = String(city || '').trim(), z = String(zip || '').trim();
+  if (ct && r.toLowerCase() !== ct.toLowerCase() && !r.toLowerCase().includes(', ' + ct.toLowerCase())) r = [r, ct + (/\b[A-Za-z]{2}\s+\d{5}/.test(r) ? '' : ', MN')].filter(Boolean).join(', ');
+  if (z && !r.includes(z)) r = `${r} ${z}`.trim();
+  return r;
+}
+export const addrLine = (c) => joinAddr(c?.address, c?.city, c?.zip);
+// Any phone box in HQ formats itself when you leave it (runs before the box's own save handler).
+if (typeof document !== 'undefined') document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t?.matches?.('input[type=tel], input[data-k="phone"], input[data-co="phone"]') && t.value) t.value = fmtPhone(t.value);
+}, true);

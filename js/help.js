@@ -1,6 +1,6 @@
 // Help & SOPs, and "Prices & partners" (what HQ learns from + settings).
-import * as D from './data.js?v=20261210141128';
-import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261210141128';
+import * as D from './data.js?v=20261218162458';
+import { S, STAGES, PRODUCTS, esc, $, $$, n, toast, canWrite, settings, DEFAULT_SETTINGS, money, fmtDate } from './core.js?v=20261218162458';
 
 const INTAKE = 'https://n8-tcrs-dawg.github.io/tcrs-hq/intake.html';
 const FORMS = 'https://script.google.com/macros/s/AKfycby_jpUiOvp36ytos3qfvdOpeaG_xvmkWuZLqGlufbKH9vlwi36wJmW0ZbyqJmWY6iix/exec';
@@ -120,7 +120,7 @@ function partners(el) {
     <p class="small muted" style="margin:4px 0 8px">Discount % = what the supplier takes off list for TCRS. Referral % = what a contractor pays TCRS when they bill the customer directly. Names never print on customer documents unless you choose to.</p>
     <div class="tbl-wrap"><table class="simple"><thead><tr><th>Name</th><th>Type</th><th>Trades / products</th><th>Phone</th><th>Email</th><th>Discount %</th><th>Referral %</th><th>Paid jobs</th><th>Notes</th><th></th></tr></thead><tbody>
     ${rows.map((p) => `<tr data-id="${p.id}"><td><input type="text" data-k="name" value="${esc(p.name)}"></td><td><select data-k="ptype"><option ${p.ptype === 'supplier' ? 'selected' : ''}>supplier</option><option ${p.ptype === 'contractor' ? 'selected' : ''}>contractor</option></select></td>
-      <td><input type="text" data-k="trades" value="${esc(p.trades || '')}"></td><td><input type="text" data-k="phone" value="${esc(p.phone || '')}"></td><td><input type="text" data-k="email" value="${esc(p.email || '')}"></td>
+      <td><input type="text" data-k="trades" value="${esc(p.trades || '')}"></td><td><input type="tel" data-k="phone" value="${esc(p.phone || '')}"></td><td><input type="text" data-k="email" value="${esc(p.email || '')}"></td>
       <td><input type="text" data-k="discount_pct" value="${esc(p.discount_pct ?? '')}" style="width:60px"></td><td><input type="text" data-k="referral_pct" value="${esc(p.referral_pct ?? '')}" style="width:60px"></td><td class="n">${p.jobs}</td>
       <td><input type="text" data-k="notes" value="${esc(p.notes || '')}"></td><td>${canWrite() ? '<button class="btn ghost sm" type="button" data-del>×</button>' : ''}</td></tr>`).join('')}
     ${canWrite() ? `<tr><td><input type="text" id="aN" placeholder="Name"></td><td><select id="aT"><option>supplier</option><option>contractor</option></select></td><td><input type="text" id="aR" placeholder="e.g. countertops"></td><td colspan="6"></td><td><button class="btn sm" type="button" id="aAdd">Add</button></td></tr>` : ''}

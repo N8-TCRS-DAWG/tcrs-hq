@@ -1,10 +1,9 @@
 // Estimate → Quote: one growing document. COST = TCRS pays. PRICE = customer pays.
-import * as D from './data.js?v=20261210141128';
+import * as D from './data.js?v=20261218162458';
 import {
   S, PRODUCTS, esc, $, $$, n, r2, money, money0, settings, lineCalc, optionCalc, quoteCalc, custQuote, custSizes, custLayouts,
-  todayISO, addDays, fmtDateLong, toast, canWrite, logEvent, patchCustomer, learnedContext, stageIdx, custFiles, estRange,
-} from './core.js?v=20261210141128';
-import { modal, moveStage } from './customer.js?v=20261210141128';
+  todayISO, addDays, fmtDateLong, toast, canWrite, logEvent, patchCustomer, learnedContext, stageIdx, custFiles, estRange, fmtPhone, addrLine } from './core.js?v=20261218162458';
+import { modal, moveStage } from './customer.js?v=20261218162458';
 
 const KINDS = [['material', 'Material'], ['delivery', 'Delivery'], ['install', 'Installation'], ['fee', 'Fee'], ['discount', 'Discount']];
 const SEC_NOTE = {
@@ -57,7 +56,7 @@ export function renderQuote(el, c) {
     el.innerHTML = `<div class="empty"><h3>No estimate yet</h3><p>Start one here. It grows into the final quote: ranges and options first, line items once the design deposit is paid and sizes are verified.</p>
       ${canWrite() ? '<div class="row" style="justify-content:center"><button class="btn primary" type="button" id="qQuick">⚡ Quick estimate from a few sizes</button><button class="btn" type="button" id="qStart">Start a detailed estimate</button></div>' : ''}</div>`;
     $('#qStart', el)?.addEventListener('click', async () => { await ensureQuote(c); renderQuote(el, c); });
-    $('#qQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261210141128'); openQuick(c); });
+    $('#qQuick', el)?.addEventListener('click', async () => { const { openQuick } = await import('./quick.js?v=20261218162458'); openQuick(c); });
     return;
   }
   const qq = live && live.q.id === q.id && dirty ? live.q : structuredClone(q);
@@ -434,7 +433,7 @@ export function docHTML(q, c) {
         <div><b>${esc(q.number || '')}</b></div><div>${fmtDateLong(date)}</div><div>Valid until ${fmtDateLong(valid)}</div>
       </div></div>
     <div class="pdf-keep" style="display:flex;justify-content:space-between;gap:20px;margin:14px 0 18px;font-size:12px;line-height:1.5">
-      <div><div style="font-size:10px;letter-spacing:.08em;color:#AE6741;font-weight:700">PREPARED FOR</div><div style="font-weight:700;font-size:14px">${esc(c.name || '')}</div>${c.address ? `<div>${esc(c.address)}</div>` : ''}${c.city ? `<div>${esc(c.city)}${c.zip ? ' ' + esc(c.zip) : ''}</div>` : ''}${c.phone ? `<div>${esc(c.phone)}</div>` : ''}${c.email ? `<div>${esc(c.email)}</div>` : ''}</div>
+      <div><div style="font-size:10px;letter-spacing:.08em;color:#AE6741;font-weight:700">PREPARED FOR</div><div style="font-weight:700;font-size:14px">${esc(c.name || '')}</div>${addrLine(c) ? `<div>${esc(addrLine(c))}</div>` : ''}${c.phone ? `<div>${esc(fmtPhone(c.phone))}</div>` : ''}${c.email ? `<div>${esc(c.email)}</div>` : ''}</div>
       <div style="text-align:right"><div style="font-size:10px;letter-spacing:.08em;color:#AE6741;font-weight:700">FROM</div><div style="font-weight:700">${esc(co.name)}</div><div>${esc(co.address)}</div><div>${esc(co.phone)} · ${esc(co.email)}</div><div>${esc(co.web)}</div></div></div>
     ${secs || '<p>No items yet.</p>'}
     <div class="pdf-keep" style="background:#163126;color:#EEE5D8;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:6px">

@@ -1,8 +1,8 @@
 /* Quote tools inside HQ: opens quote/cabinets.html or quote/countertops.html (your original tools) in a
    full-screen frame, pre-loaded with the customer + supplier PDF(s) from their Files. "Save to customer"
    comes back here: the PDF goes into Files, the price onto the card, a line into History. */
-import { S, esc, $, toast, logEvent, patchCustomer, settings, money0, custFiles } from './core.js?v=20261210141128';
-import * as D from './data.js?v=20261210141128';
+import { S, esc, $, toast, logEvent, patchCustomer, settings, money0, custFiles, fmtPhone, addrLine } from './core.js?v=20261218162458';
+import * as D from './data.js?v=20261218162458';
 
 export const TOOLS = {
   cabinets: { label: 'Cabinet quote', file: 'quote/cabinets.html', icon: '🗄️' },
@@ -38,8 +38,8 @@ function company() {
   };
 }
 const customerOf = (c) => ({
-  name: c.name || '', phone: c.phone || '', email: c.email || '',
-  addressLine1: c.address || '', addressLine2: c.city ? `${c.city}, MN${c.zip ? ' ' + c.zip : ''}` : c.zip || '',
+  name: c.name || '', phone: fmtPhone(c.phone || ''), email: c.email || '',
+  ...(() => { const a = addrLine(c), i = a.indexOf(','); return i > 0 ? { addressLine1: a.slice(0, i).trim(), addressLine2: a.slice(i + 1).trim() } : { addressLine1: a, addressLine2: '' }; })(),
 });
 
 let frame = null;
